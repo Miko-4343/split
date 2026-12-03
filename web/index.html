@@ -493,6 +493,12 @@
       font-weight: 600;
     }
 
+    .amt-excluded {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
     .detail-hero {
       background-color: var(--surface);
       border: 1px solid var(--border);
@@ -522,7 +528,7 @@
       position: absolute;
       right: 0;
       top: 42px;
-      min-width: 185px;
+      min-width: 195px;
       background-color: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -940,6 +946,7 @@
               <div id="group-dropdown" class="dropdown-menu hidden">
                 <button id="menu-group-settings" type="button" class="dropdown-item">group settings</button>
                 <button id="menu-view-members" type="button" class="dropdown-item">view members</button>
+                <button id="menu-hide-advanced" type="button" class="dropdown-item hidden">Hide advanced</button>
                 <button id="menu-leave-group" type="button" class="dropdown-item danger">leave group</button>
               </div>
             </div>
@@ -1139,7 +1146,7 @@
     const TOKEN_KEY = "split_auth_token";
     const USER_KEY = "split_auth_user";
     const GROUP_META_KEY = "split_group_meta";
-    const SOCIAL_GRAPH_KEY = "split_shared_social_v1"; // { pairs: { [pairKey]: { a: {id, username}, b: {id, username}, a_owes_b_cents: number } } }
+    const SOCIAL_GRAPH_KEY = "split_shared_social_v1";
     const DIRECT_EXPENSES_KEY = "split_direct_expenses";
     const CLAIM_MAP_KEY = "split_bill_claims";
     const PROFILE_PIC_KEY = "split_profile_pic";
@@ -1170,11 +1177,9 @@
       profilePic: localStorage.getItem(PROFILE_PIC_KEY) || "",
       currentGroupId: null,
       currentGroupDetail: null,
+      advancedPanelShown: false,
     };
 
-    // Returns friends from current user's point of view:
-    // net_cents > 0 => friend owes current user
-    // net_cents < 0 => current user owes friend
     function getFriendsForCurrentUser() {
       const myId = Number(state.user?.id);
       if (!myId) return [];
@@ -1186,8 +1191,6 @@
         const iAmA = idA === myId;
         const peer = iAmA ? edge.b : edge.a;
         const aOwesBCents = Number(edge.a_owes_b_cents || 0);
-        // If I am A and a_owes_b_cents > 0, I owe B (net = -aOwesBCents).
-        // If I am B and a_owes_b_cents > 0, A owes me (net = +aOwesBCents).
         const netCents = iAmA ? -aOwesBCents : aOwesBCents;
         result.push({
           pairKey: key,
@@ -1199,7 +1202,6 @@
       return result;
     }
 
-    // Adjusts net balance from current user's POV (delta > 0 => friend owes me more / I owe friend less)
     function applyFriendBalanceDelta(peerId, peerUsername, deltaFromMyPovCents) {
       const myId = Number(state.user?.id);
       const otherId = Number(peerId);
@@ -1215,7 +1217,6 @@
       }
       const edge = state.social.pairs[key];
       const iAmA = Number(edge.a.id) === myId;
-      // deltaFromMyPovCents > 0 means a_owes_b decreases if iAmA, or increases if !iAmA
       const aOwesDelta = iAmA ? -Number(deltaFromMyPovCents) : Number(deltaFromMyPovCents);
       edge.a_owes_b_cents = Number(edge.a_owes_b_cents || 0) + aOwesDelta;
       persistLocalStore();
@@ -1426,6 +1427,19 @@
       });
     }
 
+    function setAdvancedPanelVisible(visible) {
+      state.advancedPanelShown = Boolean(visible);
+      const panel = document.getElementById("group-subpanel");
+      const hideBtn = document.getElementById("menu-hide-advanced");
+      if (state.advancedPanelShown) {
+        panel.classList.remove("hidden");
+        hideBtn.classList.remove("hidden");
+      } else {
+        panel.classList.add("hidden");
+        hideBtn.classList.add("hidden");
+      }
+    }
+
     function renderHeader({ title, subtitle = "", backTarget = null, rightHtml = "" }) {
       headerContent.innerHTML = `
         <div style="display:flex; align-items:center; gap:8px; min-width:0;">
@@ -1466,7 +1480,7 @@
       } else if (target === "groupDetails") {
         setNavActive("groups");
         showView("groupDetails");
-        document.getElementById("group-subpanel").classList.add("hidden");
+        setAdvancedPanelVisible(false);
         document.getElementById("claim-picker-panel").classList.add("hidden");
         document.getElementById("group-dropdown").classList.add("hidden");
         document.getElementById("add-group-member-box").classList.add("hidden");
@@ -1683,7 +1697,7 @@
       }
     });
 
-    // ---------------- GROUP DETAILS, ADD USER TO GROUP & ITEM CLAIMING ----------------
+    // ---------------- GROUP DETAILS, PER-BILL ACCURATE SHARE & EXCLUDED LOGIC ----------------
     document.getElementById("toggle-add-group-member-btn").addEventListener("click", () => {
       document.getElementById("add-group-member-box").classList.toggle("hidden");
     });
@@ -1713,6 +1727,113 @@
         showBanner(appBanner, err.message, "error");
       }
     });
+
+    function computeUserExpenseImpact(uid, bill, details) {
+      const bid = Number(bill.id ?? bill.bill_id);
+      const payerId = Number(bill.payer_id ?? details?.bill?.payer_id ?? 0);
+      const totalCents = Number(bill.total_cents ?? details?.bill?.total_cents ?? 0);
+      const modeStr = String(bill.split_mode ?? details?.bill?.split_mode ?? "").toLowerCase();
+      const charges = Array.isArray(details?.charges) ? details.charges : [];
+      const shares = Array.isArray(details?.shares) ? details.shares : [];
+      const items = Array.isArray(details?.items) && details.items.length
+        ? details.items
+        : (state.billClaims[bid]?.items || []);
+
+      // 1. Explicit charges from backend
+      if (charges.length) {
+        let deltaCents = 0;
+        let touchedUser = false;
+        for (const c of charges) {
+          const lender = Number(c.lender_id);
+          const borrower = Number(c.borrower_id);
+          const amt = Number(c.amount_cents || 0);
+          if (lender === uid && borrower !== uid) {
+            deltaCents += amt;
+            touchedUser = true;
+          } else if (borrower === uid && lender !== uid) {
+            deltaCents -= amt;
+            touchedUser = true;
+          }
+        }
+        if (touchedUser) {
+          return {
+            excluded: false,
+            deltaCents,
+            roleNote: deltaCents > 0 ? "You will receive" : deltaCents < 0 ? "You owe" : "Settled",
+          };
+        }
+        if (payerId === uid) {
+          return { excluded: false, deltaCents: 0, roleNote: "You paid" };
+        }
+        return { excluded: true, deltaCents: 0, roleNote: "Not in split" };
+      }
+
+      // 2. Uneven / percent shares in basis points (10000 bps = 100%)
+      if (shares.length || modeStr === "percent") {
+        const myShare = shares.find((s) => Number(s.user_id) === uid);
+        const myBps = Number(myShare?.bps ?? myShare?.share_bps ?? 0);
+        if (!myShare || myBps <= 0) {
+          return { excluded: true, deltaCents: 0, roleNote: "Excluded from split" };
+        }
+        const myOwedCents = Math.round((totalCents * myBps) / 10000);
+        if (payerId === uid) {
+          const recv = Math.max(0, totalCents - myOwedCents);
+          return { excluded: false, deltaCents: recv, roleNote: "You will receive" };
+        }
+        return { excluded: false, deltaCents: -myOwedCents, roleNote: "You owe" };
+      }
+
+      // 3. Itemized claim bills
+      if (items.length || modeStr === "claim") {
+        let myItemOwedCents = 0;
+        let claimedAny = false;
+        for (const it of items) {
+          const claimants = Array.isArray(it.claimant_user_ids)
+            ? it.claimant_user_ids.map(Number)
+            : Array.isArray(it.claimants)
+            ? it.claimants.map(Number)
+            : [];
+          if (claimants.includes(uid)) {
+            claimedAny = true;
+            const splitCnt = Math.max(1, claimants.length);
+            myItemOwedCents += Math.round(Number(it.price_cents || 0) / splitCnt);
+          }
+        }
+        if (!claimedAny) {
+          return { excluded: true, deltaCents: 0, roleNote: "No items claimed" };
+        }
+        if (payerId === uid) {
+          const recv = Math.max(0, totalCents - myItemOwedCents);
+          return { excluded: false, deltaCents: recv, roleNote: "You will receive" };
+        }
+        return { excluded: false, deltaCents: -myItemOwedCents, roleNote: "You owe" };
+      }
+
+      // 4. Equal bill with explicit participant list if present
+      const participants = Array.isArray(details?.participant_user_ids)
+        ? details.participant_user_ids.map(Number)
+        : Array.isArray(bill.participant_user_ids)
+        ? bill.participant_user_ids.map(Number)
+        : null;
+
+      if (participants && participants.length > 0) {
+        if (!participants.includes(uid)) {
+          return { excluded: true, deltaCents: 0, roleNote: "Excluded from split" };
+        }
+        const share = Math.round(totalCents / participants.length);
+        if (payerId === uid) {
+          return { excluded: false, deltaCents: Math.max(0, totalCents - share), roleNote: "You will receive" };
+        }
+        return { excluded: false, deltaCents: -share, roleNote: "You owe" };
+      }
+
+      // If no participant/share/claim metadata ties user to this bill and user is not payer, mark excluded
+      if (payerId !== uid) {
+        return { excluded: true, deltaCents: 0, roleNote: "Not included" };
+      }
+
+      return { excluded: false, deltaCents: 0, roleNote: "You paid" };
+    }
 
     async function loadGroupDetails(groupId) {
       const uid = Number(state.user?.id);
@@ -1765,39 +1886,23 @@
         .map(({ bill, details }) => {
           const bid = Number(bill.id ?? bill.bill_id);
           const label = bill.note || bill.title || `Expense #${bid}`;
-          const payerId = Number(bill.payer_id ?? details?.bill?.payer_id ?? 0);
           const totalCents = Number(bill.total_cents ?? details?.bill?.total_cents ?? 0);
           const modeStr = String(bill.split_mode ?? details?.bill?.split_mode ?? "").toLowerCase();
           const hasItems = (details?.items && details.items.length > 0) || modeStr === "claim" || Boolean(state.billClaims[bid]);
-          const charges = details?.charges || [];
 
-          let deltaCents = 0;
-          if (charges.length) {
-            for (const c of charges) {
-              if (Number(c.lender_id) === uid && Number(c.borrower_id) !== uid) deltaCents += Number(c.amount_cents || 0);
-              else if (Number(c.borrower_id) === uid && Number(c.lender_id) !== uid) deltaCents -= Number(c.amount_cents || 0);
-            }
-          } else {
-            const cnt = Math.max(1, members.length || 1);
-            const share = Math.round(totalCents / cnt);
-            deltaCents = payerId === uid ? totalCents - share : -share;
-          }
-
-          let amtDisplay = `<span style="color:var(--text-muted);">$0.00</span>`;
-          let roleNote = payerId === uid ? "You paid" : "Paid by member";
-          if (deltaCents > 0) {
-            amtDisplay = `<span class="amt-pos">+${formatMoney(deltaCents)}</span>`;
-            roleNote = "You will receive";
-          } else if (deltaCents < 0) {
-            amtDisplay = `<span class="amt-neg">-${formatMoney(Math.abs(deltaCents))}</span>`;
-            roleNote = "You owe";
+          const impact = computeUserExpenseImpact(uid, bill, details);
+          let amtDisplay = `<span class="amt-excluded">excluded</span>`;
+          if (!impact.excluded) {
+            if (impact.deltaCents > 0) amtDisplay = `<span class="amt-pos">+${formatMoney(impact.deltaCents)}</span>`;
+            else if (impact.deltaCents < 0) amtDisplay = `<span class="amt-neg">-${formatMoney(Math.abs(impact.deltaCents))}</span>`;
+            else amtDisplay = `<span style="color:var(--text-muted);">$0.00</span>`;
           }
 
           return `
             <button type="button" class="expense-square ${hasItems ? "clickable" : ""}" data-bill-id="${bid}" data-has-items="${hasItems ? "1" : "0"}">
               <div>
                 <div class="expense-name">${escapeHtml(label)}</div>
-                <div class="expense-payer">${escapeHtml(roleNote)} &middot; Total ${formatMoney(totalCents)}${hasItems ? " &middot; Tap to claim items" : ""}</div>
+                <div class="expense-payer">${escapeHtml(impact.roleNote)} &middot; Total ${formatMoney(totalCents)}${hasItems ? " &middot; Tap to claim items" : ""}</div>
               </div>
               <div class="expense-amt">${amtDisplay}</div>
             </button>
@@ -1888,6 +1993,7 @@
 
         panel.classList.add("hidden");
         showBanner(appBanner, "Updated claimed items.", "info");
+        await loadGroupDetails(state.currentGroupId);
       });
     }
 
@@ -1910,7 +2016,7 @@
             return { name, net };
           })
       );
-      panel.classList.remove("hidden");
+      setAdvancedPanelVisible(true);
       panel.innerHTML = `
         <div style="font-weight:700;">Member balance breakdown</div>
         ${lines.length
@@ -1934,7 +2040,7 @@
     document.getElementById("menu-view-members").addEventListener("click", () => {
       const panel = document.getElementById("group-subpanel");
       const members = state.currentGroupDetail?.members || [];
-      panel.classList.remove("hidden");
+      setAdvancedPanelVisible(true);
       panel.innerHTML = `
         <div style="font-weight:700;">Group members (${members.length})</div>
         ${members.map((m) => `<div class="group-sub" style="padding:6px 0; border-bottom:1px solid var(--border);">${escapeHtml(m.username || m.name || `User #${m.user_id ?? m.id}`)}</div>`).join("")}
@@ -1946,7 +2052,7 @@
       const detail = state.currentGroupDetail;
       if (!detail) return;
       const curPhoto = state.groupMeta[detail.group.id]?.photo_url || detail.group.photo_url || "";
-      panel.classList.remove("hidden");
+      setAdvancedPanelVisible(true);
       panel.innerHTML = `
         <div style="font-weight:700;">Group settings</div>
         <input id="edit-group-name" type="text" class="input-control light" value="${escapeHtml(detail.group.name)}" placeholder="Group name" />
@@ -1986,6 +2092,10 @@
       });
     });
 
+    document.getElementById("menu-hide-advanced").addEventListener("click", () => {
+      setAdvancedPanelVisible(false);
+    });
+
     document.getElementById("menu-leave-group").addEventListener("click", async () => {
       hideBanner(appBanner);
       const detail = state.currentGroupDetail;
@@ -2006,6 +2116,21 @@
     document.getElementById("open-pay-btn").addEventListener("click", () => navigateTo("pay"));
 
     // ---------------- REUSABLE GROUP EXPENSE BUILDER ----------------
+    const SPLIT_MODE_COPY = {
+      equal: {
+        title: "Everyone pays the same",
+        subtitle: "Adjust participants, shares, or itemized claims below",
+      },
+      uneven: {
+        title: "Divide shares",
+        subtitle: "Adjust how much each user should pay",
+      },
+      claim: {
+        title: "Everyone claims what's theirs",
+        subtitle: "Let people select what they will pay for",
+      },
+    };
+
     async function renderExpenseBuilderInto(mountId, groupId, afterSubmitTarget) {
       const mount = document.getElementById(mountId);
       let members = [];
@@ -2032,8 +2157,8 @@
           </div>
 
           <div class="split-banner-box">
-            <div style="font-weight:700;">Everyone pays the same</div>
-            <div class="group-sub">Adjust participants, shares, or itemized claims below</div>
+            <div class="split-copy-title" style="font-weight:700;">${escapeHtml(SPLIT_MODE_COPY.equal.title)}</div>
+            <div class="group-sub split-copy-sub">${escapeHtml(SPLIT_MODE_COPY.equal.subtitle)}</div>
           </div>
 
           <div>
@@ -2090,6 +2215,8 @@
       const sections = mount.querySelectorAll(".mode-section");
       const totalWrap = mount.querySelector("#exp-total-wrap");
       const itemsContainer = mount.querySelector(".claim-items-container");
+      const copyTitle = mount.querySelector(".split-copy-title");
+      const copySub = mount.querySelector(".split-copy-sub");
 
       function renderClaimInputs() {
         itemsContainer.innerHTML = items.map((it, i) => `
@@ -2122,6 +2249,9 @@
           tabs.forEach((x) => x.classList.toggle("active", x === t));
           sections.forEach((s) => s.classList.toggle("hidden", s.dataset.section !== mode));
           totalWrap.classList.toggle("hidden", mode === "claim");
+          const copyObj = SPLIT_MODE_COPY[mode] || SPLIT_MODE_COPY.equal;
+          copyTitle.textContent = copyObj.title;
+          copySub.textContent = copyObj.subtitle;
         });
       });
 
@@ -2333,6 +2463,14 @@
           persistLocalStore();
         }
 
+        // Best-effort backend persistence if a /friends endpoint exists in split_server
+        try {
+          await apiFetch("/friends", {
+            method: "POST",
+            body: JSON.stringify({ friend_user_id: found.id, username: found.username }),
+          });
+        } catch (_) {}
+
         input.value = "";
         document.getElementById("add-friend-box").classList.add("hidden");
         showBanner(appBanner, `Added ${found.username} as a friend.`, "info");
@@ -2342,16 +2480,23 @@
       }
     });
 
-    document.getElementById("confirm-remove-friend-btn").addEventListener("click", () => {
+    document.getElementById("confirm-remove-friend-btn").addEventListener("click", async () => {
       hideBanner(appBanner);
       const sel = document.getElementById("remove-friend-select");
       const pairKey = sel.value;
       if (!pairKey || !state.social.pairs[pairKey]) return;
-      const removedName = getFriendsForCurrentUser().find((f) => f.pairKey === pairKey)?.username || "Friend";
+      const removed = getFriendsForCurrentUser().find((f) => f.pairKey === pairKey);
       delete state.social.pairs[pairKey];
       persistLocalStore();
+
+      if (removed?.user_id) {
+        try {
+          await apiFetch(`/friends/${removed.user_id}`, { method: "DELETE" });
+        } catch (_) {}
+      }
+
       document.getElementById("remove-friend-box").classList.add("hidden");
-      showBanner(appBanner, `Removed ${removedName} from friends.`, "info");
+      showBanner(appBanner, `Removed ${removed?.username || "Friend"} from friends.`, "info");
       renderFriendsPage();
     });
 
@@ -2376,8 +2521,6 @@
       const friend = getFriendsForCurrentUser().find((f) => f.username === target);
       if (!friend) return;
 
-      // If I pay friend (to_friend), my POV balance increases by +cents (if I owed $10, net goes -1000 -> 0).
-      // If friend pays me (from_friend), my POV balance decreases by -cents (if friend owed $10, net goes +1000 -> 0).
       const povDelta = dir === "to_friend" ? cents : -cents;
       applyFriendBalanceDelta(friend.user_id, friend.username, povDelta);
 
