@@ -1,0 +1,117 @@
+#pragma once
+
+#include "data/methods/bill/bill_methods.hpp"
+#include "data/methods/group/group_methods.hpp"
+#include "data/methods/ledger/ledger_methods.hpp"
+#include "data/methods/user/user_methods.hpp"
+
+#include <sqlite3.h>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace split::service {
+
+enum class ServiceStatus {
+    Ok = 0,
+    InvalidInput,
+    NotFound,
+    Conflict,
+    DatabaseError
+};
+
+template <typename T>
+struct ServiceResult {
+    ServiceStatus status = ServiceStatus::DatabaseError;
+    std::string error;
+    std::optional<T> value;
+
+    bool ok() const noexcept { return status == ServiceStatus::Ok && value.has_value(); }
+};
+
+struct SuggestedTransfer {
+    int64_t from_user_id = 0;  // debtor paying
+    int64_t to_user_id = 0;    // creditor receiving
+    int64_t amount_cents = 0;
+};
+
+class SplitService {
+public:
+    explicit SplitService(sqlite3* db);
+
+
+    struct BillDetails {
+    data::Bill bill;
+    std::vector<data::BillShare> shares;
+    std::vector<data::BillItem> items;
+    std::vector<data::BillCharge> charges;
+    };
+
+    // Users & Groups
+    ServiceResult<int64_t> registerUser(const std::string& username,
+                                        const std::string& email,
+                                        const std::string& photo_url = "",
+                                        const std::string& bio = "");
+
+    ServiceResult<int64_t> createGroupWithCreator(const std::string& name,
+                                                  int64_t creator_user_id);
+
+    ServiceResult<bool> addMemberToGroup(int64_t group_id, int64_t user_id);
+    ServiceResult<bool> removeMemberSafely(int64_t group_id, int64_t user_id);
+
+    // Bills
+    ServiceResult<int64_t> addEqualBill(std::optional<int64_t> group_id,
+                                        int64_t payer_id,
+                                        int64_t total_cents,
+                                        const std::vector<int64_t>& participant_user_ids,
+                                        const std::string& note = "");
+
+    ServiceResult<int64_t> addPercentBill(std::optional<int64_t> group_id,
+                                          int64_t payer_id,
+                                          int64_t total_cents,
+                                          const std::vector<data::BillShareInput>& shares,
+                                          const std::string& note = "");
+
+    ServiceResult<int64_t> addClaimBill(std::optional<int64_t> group_id,
+                                        int64_t payer_id,
+                                        int64_t total_cents,
+                                        const std::vector<data::BillItemInput>& items,
+                                        const std::string& note = "");
+
+    ServiceResult<bool> removeBill(int64_t bill_id);
+
+    // Transfers & Balances
+    ServiceResult<int64_t> settleTransfer(std::optional<int64_t> group_id,
+                                          int64_t from_user_id,
+                                          int64_t to_user_id,
+                                          int64_t amount_cents,
+                                          const std::string& note = "");
+
+    ServiceResult<data::PairBalance> getPairwiseBalance(std::optional<int64_t> group_id,
+                                                      int64_t user_id,
+                                                      int64_t other_user_id);
+
+    ServiceResult<std::vector<data::MemberBalance>> getGroupMemberBalances(int64_t group_id);
+
+    ServiceResult<std::vector<SuggestedTransfer>> simplifyGroupDebts(int64_t group_id);
+
+// Read & query methods
+    ServiceResult<data::User> getUser(int64_t user_id);
+    ServiceResult<data::Group> getGroup(int64_t group_id);
+    ServiceResult<std::vector<data::User>> getGroupMembers(int64_t group_id);
+
+    ServiceResult<BillDetails> getBillDetails(int64_t bill_id);
+    ServiceResult<std::vector<data::Bill>> getGroupBills(int64_t group_id);
+    ServiceResult<std::vector<data::Bill>> getDirectBills(int64_t user_id);
+
+    ServiceResult<std::vector<data::Transfer>> getGroupTransfers(int64_t group_id);
+    ServiceResult<std::vector<data::Transfer>> getDirectTransfers(int64_t user_id);
+
+
+private:
+    sqlite3* db_ = nullptr;
+};
+
+
+}  // namespace split::service
