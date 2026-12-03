@@ -18,7 +18,14 @@ enum class ServiceStatus {
     InvalidInput,
     NotFound,
     Conflict,
+    Unauthorized,
+    Forbidden,
     DatabaseError
+};
+
+struct AuthSession {
+    int64_t user_id = 0;
+    std::string token;
 };
 
 template <typename T>
@@ -40,6 +47,18 @@ class SplitService {
 public:
     explicit SplitService(sqlite3* db);
 
+
+    // Auth & Authorization
+    ServiceResult<AuthSession> registerWithPassword(const std::string& username,
+                                                    const std::string& email,
+                                                    const std::string& password,
+                                                    const std::string& photo_url = "",
+                                                    const std::string& bio = "");
+    ServiceResult<AuthSession> loginWithPassword(const std::string& login,
+                                                 const std::string& password);
+    ServiceResult<int64_t> authenticateToken(const std::string& token);
+    ServiceResult<bool> logoutToken(const std::string& token);
+    bool isMemberOfGroup(int64_t group_id, int64_t user_id);
 
     struct BillDetails {
     data::Bill bill;
@@ -97,6 +116,10 @@ public:
     ServiceResult<std::vector<SuggestedTransfer>> simplifyGroupDebts(int64_t group_id);
 
 // Read & query methods
+
+    ServiceResult<data::User> getUserByUsername(const std::string& username);
+    ServiceResult<std::vector<data::Group>> getUserGroups(int64_t user_id);
+
     ServiceResult<data::User> getUser(int64_t user_id);
     ServiceResult<data::Group> getGroup(int64_t group_id);
     ServiceResult<std::vector<data::User>> getGroupMembers(int64_t group_id);

@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(SQLite3 REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 add_library(split_data STATIC
     data/methods/sqlite_helpers.cpp
@@ -13,6 +14,7 @@ add_library(split_data STATIC
     data/methods/group/group_methods.cpp
     data/methods/bill/bill_methods.cpp
     data/methods/ledger/ledger_methods.cpp
+    data/methods/auth/auth_methods.cpp
 )
 
 target_include_directories(split_data PUBLIC
@@ -25,6 +27,7 @@ target_link_libraries(split_data PUBLIC
 
 add_library(split_service STATIC
     service/split_service.cpp
+    service/auth_crypto.cpp
 )
 
 target_include_directories(split_service PUBLIC
@@ -33,6 +36,7 @@ target_include_directories(split_service PUBLIC
 
 target_link_libraries(split_service PUBLIC
     split_data
+    OpenSSL::Crypto
 )
 
 add_executable(test_users tests/test_users.cpp)
@@ -49,3 +53,43 @@ target_link_libraries(test_ledger PRIVATE split_data)
 
 add_executable(test_service tests/test_service.cpp)
 target_link_libraries(test_service PRIVATE split_service)
+
+include(FetchContent)
+
+FetchContent_Declare(
+    httplib
+    GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
+    GIT_TAG v0.18.3
+)
+
+FetchContent_Declare(
+    json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.11.3
+)
+
+FetchContent_MakeAvailable(httplib json)
+
+add_executable(split_server
+    api/main.cpp
+    api/server.cpp
+)
+
+target_include_directories(split_server PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+target_link_libraries(split_server PRIVATE
+    split_service
+    httplib::httplib
+    nlohmann_json::nlohmann_json
+)
+
+add_executable(test_api tests/test_api.cpp)
+target_include_directories(test_api PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(test_api PRIVATE
+    httplib::httplib
+    nlohmann_json::nlohmann_json
+)

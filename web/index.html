@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPLIT</title>
+  <style>
+    :root {
+      --bg-top: #92c4a3;
+      --sheet-bg: #f1f2f3;
+      --input-bg: #e3e4e6;
+      --text-main: #18181b;
+      --text-muted: #5b5e64;
+      --placeholder: #8d9198;
+      --btn-black: #0f0f11;
+      --btn-black-hover: #25262a;
+      --error-bg: #fee2e2;
+      --error-text: #991b1b;
+      --radius-pill: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-top);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .auth-screen {
+      position: relative;
+      min-height: 100dvh;
+      width: 100%;
+      background-color: var(--bg-top);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow-x: hidden;
+    }
+
+    .auth-sheet {
+      position: relative;
+      width: 100%;
+      min-height: 76dvh;
+      background-color: var(--sheet-bg);
+      border-top-left-radius: 36px;
+      border-top-right-radius: 36px;
+      padding: 40px 28px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.08);
+    }
+
+    .brand-title {
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: #4f5258;
+      text-transform: uppercase;
+      margin-bottom: 34px;
+      user-select: none;
+    }
+
+    .auth-form {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .field-group {
+      position: relative;
+      width: 100%;
+    }
+
+    .input-control {
+      width: 100%;
+      height: 54px;
+      border: none;
+      border-radius: var(--radius-pill);
+      background-color: var(--input-bg);
+      padding: 0 20px;
+      font-size: 16px;
+      color: var(--text-main);
+      outline: none;
+      transition: box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .input-control.has-toggle {
+      padding-right: 48px;
+    }
+
+    .input-control::placeholder {
+      color: var(--placeholder);
+      font-size: 16px;
+    }
+
+    .input-control:focus {
+      background-color: #dcdde0;
+      box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.16);
+    }
+
+    .toggle-visibility {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: #5a5d63;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+
+    .toggle-visibility:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .submit-btn {
+      margin-top: 10px;
+      width: 100%;
+      height: 54px;
+      border: none;
+      border-radius: var(--radius-pill);
+      background-color: var(--btn-black);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      background-color: var(--btn-black-hover);
+    }
+
+    .submit-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .switch-link-wrap {
+      margin-top: 22px;
+      text-align: center;
+    }
+
+    .switch-link-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 6px 10px;
+      text-decoration: none;
+    }
+
+    .switch-link-btn:hover {
+      color: var(--text-main);
+      text-decoration: underline;
+    }
+
+    .error-banner {
+      display: none;
+      width: 100%;
+      max-width: 360px;
+      background-color: var(--error-bg);
+      color: var(--error-text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Desktop layout: sage background fills full screen, centered card */
+    @media (min-width: 768px) {
+      .auth-screen {
+        justify-content: center;
+        align-items: center;
+        padding: 32px;
+      }
+
+      .auth-sheet {
+        min-height: auto;
+        width: 100%;
+        max-width: 440px;
+        border-radius: 32px;
+        padding: 44px 36px 40px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+      }
+
+      .brand-title {
+        margin-bottom: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-screen">
+    <section class="auth-sheet" aria-label="Authentication">
+      <h1 class="brand-title">SPLIT</h1>
+
+      <div id="error-box" class="error-banner" role="alert" aria-live="polite"></div>
+
+      <!-- Sign In Form -->
+      <form id="login-form" class="auth-form" novalidate>
+        <div class="field-group">
+          <input
+            id="login-identifier"
+            name="login"
+            type="text"
+            class="input-control"
+            placeholder="Email or username"
+            autocomplete="username email"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            class="input-control has-toggle"
+            placeholder="Password"
+            autocomplete="current-password"
+            required
+          />
+          <button
+            type="button"
+            class="toggle-visibility"
+            data-target="login-password"
+            aria-label="Show password"
+            aria-pressed="false"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="login-submit" type="submit" class="submit-btn">Sign in with email</button>
+
+        <div class="switch-link-wrap">
+          <button id="show-register-btn" type="button" class="switch-link-btn">Create Account</button>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden" novalidate>
+        <div class="field-group">
+          <input
+            id="register-username"
+            name="username"
+            type="text"
+            class="input-control"
+            placeholder="Username"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <input
+            id="register-email"
+            name="email"
+            type="email"
+            class="input-control"
+            placeholder="Email"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <input
+            id="register-password"
+            name="password"
+            type="password"
+            class="input-control has-toggle"
+            placeholder="Password"
+            autocomplete="new-password"
+            required
+          />
+          <button
+            type="button"
+            class="toggle-visibility"
+            data-target="register-password"
+            aria-label="Show password"
+            aria-pressed="false"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="register-submit" type="submit" class="submit-btn">Create account</button>
+
+        <div class="switch-link-wrap">
+          <button id="show-login-btn" type="button" class="switch-link-btn">Sign in instead</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const TOKEN_KEY = "split_auth_token";
+
+    const errorBox = document.getElementById("error-box");
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const showRegisterBtn = document.getElementById("show-register-btn");
+    const showLoginBtn = document.getElementById("show-login-btn");
+    const loginSubmit = document.getElementById("login-submit");
+    const registerSubmit = document.getElementById("register-submit");
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.classList.remove("visible");
+    }
+
+    function setMode(mode) {
+      clearError();
+      if (mode === "register") {
+        loginForm.classList.add("hidden");
+        registerForm.classList.remove("hidden");
+      } else {
+        registerForm.classList.add("hidden");
+        loginForm.classList.remove("hidden");
+      }
+    }
+
+    showRegisterBtn.addEventListener("click", () => setMode("register"));
+    showLoginBtn.addEventListener("click", () => setMode("login"));
+
+    document.querySelectorAll(".toggle-visibility").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        btn.setAttribute("aria-pressed", String(!showing));
+        btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      });
+    });
+
+    async function postAuth(path, payload) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      let data = null;
+      try {
+        data = await res.json();
+      } catch (_) {
+        data = null;
+      }
+      if (!res.ok) {
+        const msg = (data && (data.error || data.message)) || `Request failed (${res.status})`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function handleAuthSuccess(data) {
+      if (data && data.token) {
+        localStorage.setItem(TOKEN_KEY, data.token);
+      }
+      // Dispatch a custom event so your main app shell can react when wired up
+      window.dispatchEvent(new CustomEvent("split:authenticated", { detail: data }));
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const loginValue = document.getElementById("login-identifier").value.trim();
+      const passwordValue = document.getElementById("login-password").value;
+
+      if (!loginValue || !passwordValue) {
+        showError("Please enter your email/username and password.");
+        return;
+      }
+
+      loginSubmit.disabled = true;
+      loginSubmit.textContent = "Signing in...";
+      try {
+        // Sends both `login` and `email` in case your handler checks either key
+        const data = await postAuth("/auth/login", {
+          login: loginValue,
+          email: loginValue,
+          password: passwordValue,
+        });
+        handleAuthSuccess(data);
+      } catch (err) {
+        showError(err.message || "Sign in failed.");
+      } finally {
+        loginSubmit.disabled = false;
+        loginSubmit.textContent = "Sign in with email";
+      }
+    });
+
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const usernameValue = document.getElementById("register-username").value.trim();
+      const emailValue = document.getElementById("register-email").value.trim();
+      const passwordValue = document.getElementById("register-password").value;
+
+      if (!usernameValue || !emailValue || !passwordValue) {
+        showError("Please fill in username, email, and password.");
+        return;
+      }
+
+      registerSubmit.disabled = true;
+      registerSubmit.textContent = "Creating account...";
+      try {
+        const data = await postAuth("/auth/register", {
+          username: usernameValue,
+          email: emailValue,
+          password: passwordValue,
+        });
+        handleAuthSuccess(data);
+      } catch (err) {
+        showError(err.message || "Registration failed.");
+      } finally {
+        registerSubmit.disabled = false;
+        registerSubmit.textContent = "Create account";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,5 +1,8 @@
 #include "split_service.hpp"
+#include "auth_crypto.hpp"
+#include "data/methods/auth/auth_methods.hpp"
 
+#include <ctime>
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -406,6 +409,120 @@ ServiceResult<std::vector<data::Transfer>> SplitService::getDirectTransfers(int6
         return makeErr<std::vector<data::Transfer>>(ServiceStatus::NotFound, "User not found");
     }
     return makeOk(data::listDirectTransfersForUser(db_, user_id));
+}
+
+ServiceResult<data::User> SplitService::getUserByUsername(const std::string& username) {
+    if (!db_) {
+        return makeErr<data::User>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (username.empty()) {
+        return makeErr<data::User>(ServiceStatus::InvalidInput, "Username cannot be empty");
+    }
+    auto user = data::getUserByUsername(db_, username);
+    if (!user.has_value()) {
+        return makeErr<data::User>(ServiceStatus::NotFound, "User not found");
+    }
+    return makeOk(*user);
+}
+
+ServiceResult<std::vector<data::Group>> SplitService::getUserGroups(int64_t user_id) {
+    if (!db_) {
+        return makeErr<std::vector<data::Group>>(ServiceStatus::DatabaseError,
+                                                 "Database handle is null");
+    }
+    if (user_id <= 0) {
+        return makeErr<std::vector<data::Group>>(ServiceStatus::InvalidInput, "Invalid user ID");
+    }
+    if (!data::userExists(db_, user_id)) {
+        return makeErr<std::vector<data::Group>>(ServiceStatus::NotFound, "User not found");
+    }
+    return makeOk(data::listUserGroups(db_, user_id));
+}
+
+ServiceResult<AuthSession> SplitService::registerWithPassword(const std::string& username,
+                                                              const std::string& email,
+                                                              const std::string& password,
+                                                              const std::string& photo_url,
+                                                              const std::string& bio) {
+    if (!db_) {
+        return makeErr<AuthSession>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (password.size() < 8) {
+        return makeErr<AuthSession>(ServiceStatus::InvalidInput,
+                                    "Password must be at least 8 characters");
+    }
+
+    auto user_res = registerUser(username, email, photo_url, bio);
+    if (!user_res.ok()) {
+        return makeErr<AuthSession>(user_res.status, user_res.error);
+    }
+
+    const std::string pw_hash = crypto::hashPassword(password);
+    const std::string token = crypto::generateSessionToken();
+    if (pw_hash.empty() || token.empty() ||
+        !data::setUserPasswordHash(db_, *user_res.value, pw_hash)) {
+        return makeErr<AuthSession>(ServiceStatus::DatabaseError, "Failed to secure credentials");
+    }
+
+    const int64_t expires_at = static_cast<int64_t>(std::time(nullptr)) + 30LL * 24 * 3600;
+    if (!data::createSession(db_, token, *user_res.value, expires_at)) {
+        return makeErr<AuthSession>(ServiceStatus::DatabaseError, "Failed to create session");
+    }
+
+    return makeOk(AuthSession{*user_res.value, token});
+}
+
+ServiceResult<AuthSession> SplitService::loginWithPassword(const std::string& login,
+                                                           const std::string& password) {
+    if (!db_) {
+        return makeErr<AuthSession>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (login.empty() || password.empty()) {
+        return makeErr<AuthSession>(ServiceStatus::InvalidInput, "Login and password required");
+    }
+
+    auto auth = data::getAuthByLogin(db_, login);
+    if (!auth.has_value() || !crypto::verifyPassword(password, auth->password_hash)) {
+        return makeErr<AuthSession>(ServiceStatus::Unauthorized, "Invalid credentials");
+    }
+
+    const std::string token = crypto::generateSessionToken();
+    const int64_t expires_at = static_cast<int64_t>(std::time(nullptr)) + 30LL * 24 * 3600;
+    if (token.empty() || !data::createSession(db_, token, auth->user_id, expires_at)) {
+        return makeErr<AuthSession>(ServiceStatus::DatabaseError, "Failed to create session");
+    }
+
+    return makeOk(AuthSession{auth->user_id, token});
+}
+
+ServiceResult<int64_t> SplitService::authenticateToken(const std::string& token) {
+    if (!db_) {
+        return makeErr<int64_t>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (token.empty()) {
+        return makeErr<int64_t>(ServiceStatus::Unauthorized, "Missing bearer token");
+    }
+    const int64_t now = static_cast<int64_t>(std::time(nullptr));
+    auto uid = data::getUserIdBySessionToken(db_, token, now);
+    if (!uid.has_value()) {
+        return makeErr<int64_t>(ServiceStatus::Unauthorized, "Invalid or expired token");
+    }
+    return makeOk(*uid);
+}
+
+ServiceResult<bool> SplitService::logoutToken(const std::string& token) {
+    if (!db_) {
+        return makeErr<bool>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    data::deleteSession(db_, token);
+    return makeOk(true);
+}
+
+bool SplitService::isMemberOfGroup(int64_t group_id, int64_t user_id) {
+    if (!db_ || group_id <= 0 || user_id <= 0) {
+        return false;
+    }
+    return data::isGroupMember(db_, group_id, user_id);
 }
 
 
