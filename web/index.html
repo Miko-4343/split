@@ -6,17 +6,27 @@
   <title>SPLIT</title>
   <style>
     :root {
-      --bg-top: #92c4a3;
+      --bg-sage: #92c4a3;
+      --bg-app: #f4f6f5;
+      --surface: #ffffff;
       --sheet-bg: #f1f2f3;
       --input-bg: #e3e4e6;
-      --text-main: #18181b;
-      --text-muted: #5b5e64;
+      --text-main: #16181a;
+      --text-muted: #5f656d;
       --placeholder: #8d9198;
       --btn-black: #0f0f11;
-      --btn-black-hover: #25262a;
-      --error-bg: #fee2e2;
-      --error-text: #991b1b;
+      --btn-black-hover: #24262b;
+      --accent-green: #1f8a5b;
+      --accent-green-dark: #166a45;
+      --accent-green-soft: #e6f4ed;
+      --danger-red: #d93848;
+      --danger-soft: #fdecef;
+      --border: #e5e8eb;
+      --nav-bg: #171a1c;
+      --nav-inactive: #7b828a;
+      --nav-active: #56c28b;
       --radius-pill: 18px;
+      --radius-card: 18px;
     }
 
     * {
@@ -29,15 +39,20 @@
       min-height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: var(--text-main);
-      background-color: var(--bg-top);
+      background-color: var(--bg-sage);
       -webkit-font-smoothing: antialiased;
     }
 
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------------- AUTH SCREEN ---------------- */
     .auth-screen {
       position: relative;
       min-height: 100dvh;
       width: 100%;
-      background-color: var(--bg-top);
+      background-color: var(--bg-sage);
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
@@ -45,7 +60,6 @@
     }
 
     .auth-sheet {
-      position: relative;
       width: 100%;
       min-height: 76dvh;
       background-color: var(--sheet-bg);
@@ -84,14 +98,21 @@
     .input-control {
       width: 100%;
       height: 54px;
-      border: none;
+      border: 1px solid transparent;
       border-radius: var(--radius-pill);
       background-color: var(--input-bg);
       padding: 0 20px;
       font-size: 16px;
       color: var(--text-main);
       outline: none;
-      transition: box-shadow 0.15s ease, background-color 0.15s ease;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .input-control.light {
+      background-color: var(--surface);
+      border-color: var(--border);
+      border-radius: 14px;
+      height: 48px;
     }
 
     .input-control.has-toggle {
@@ -106,6 +127,12 @@
     .input-control:focus {
       background-color: #dcdde0;
       box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.16);
+    }
+
+    .input-control.light:focus {
+      background-color: var(--surface);
+      border-color: var(--accent-green);
+      box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.14);
     }
 
     .toggle-visibility {
@@ -124,14 +151,10 @@
       border-radius: 50%;
     }
 
-    .toggle-visibility:hover {
-      background-color: rgba(0, 0, 0, 0.05);
-    }
-
     .submit-btn {
-      margin-top: 10px;
+      margin-top: 8px;
       width: 100%;
-      height: 54px;
+      height: 52px;
       border: none;
       border-radius: var(--radius-pill);
       background-color: var(--btn-black);
@@ -142,12 +165,35 @@
       transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.08s ease;
     }
 
+    .submit-btn.green {
+      background-color: var(--accent-green);
+    }
+
+    .submit-btn.green:hover:not(:disabled) {
+      background-color: var(--accent-green-dark);
+    }
+
+    .submit-btn.secondary {
+      background-color: var(--surface);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .submit-btn.danger {
+      background-color: var(--danger-red);
+      color: #ffffff;
+    }
+
     .submit-btn:hover:not(:disabled) {
       background-color: var(--btn-black-hover);
     }
 
-    .submit-btn:active:not(:disabled) {
-      transform: scale(0.99);
+    .submit-btn.secondary:hover:not(:disabled) {
+      background-color: #eef1f0;
+    }
+
+    .submit-btn.danger:hover:not(:disabled) {
+      background-color: #bc2b39;
     }
 
     .submit-btn:disabled {
@@ -156,7 +202,7 @@
     }
 
     .switch-link-wrap {
-      margin-top: 22px;
+      margin-top: 20px;
       text-align: center;
     }
 
@@ -168,7 +214,6 @@
       font-size: 15px;
       cursor: pointer;
       padding: 6px 10px;
-      text-decoration: none;
     }
 
     .switch-link-btn:hover {
@@ -176,12 +221,8 @@
       text-decoration: underline;
     }
 
-    .error-banner {
-      display: none;
+    .banner {
       width: 100%;
-      max-width: 360px;
-      background-color: var(--error-bg);
-      color: var(--error-text);
       border-radius: 14px;
       padding: 12px 14px;
       font-size: 14px;
@@ -189,15 +230,16 @@
       margin-bottom: 14px;
     }
 
-    .error-banner.visible {
-      display: block;
+    .banner.error {
+      background-color: var(--danger-soft);
+      color: #991b1b;
     }
 
-    .hidden {
-      display: none !important;
+    .banner.info {
+      background-color: var(--accent-green-soft);
+      color: #145c3c;
     }
 
-    /* Desktop layout: sage background fills full screen, centered card */
     @media (min-width: 768px) {
       .auth-screen {
         justify-content: center;
@@ -213,26 +255,573 @@
         padding: 44px 36px 40px;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
       }
+    }
 
-      .brand-title {
-        margin-bottom: 30px;
-      }
+    /* ---------------- APP SHELL ---------------- */
+    .app-shell {
+      min-height: 100dvh;
+      width: 100%;
+      background-color: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 84px;
+    }
+
+    .app-main {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 18px 16px 28px;
+      flex: 1;
+    }
+
+    .top-header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .top-header-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .page-title {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 8px 10px;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .add-circle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--accent-green);
+      color: #ffffff;
+      font-size: 24px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(31, 138, 91, 0.25);
+    }
+
+    .add-group-bar-btn {
+      width: 100%;
+      margin-top: 12px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px dashed #9fb5aa;
+      background-color: var(--surface);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .add-group-bar-btn:hover {
+      background-color: var(--accent-green-soft);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .total-balance-card {
+      width: 100%;
+      border-radius: 22px;
+      padding: 22px 20px;
+      background: linear-gradient(135deg, #277d59 0%, #3d7569 55%, #7c8c90 100%);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(23, 46, 39, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      border: none;
+    }
+
+    .total-balance-label {
+      font-size: 14px;
+      opacity: 0.92;
+      margin-bottom: 6px;
+    }
+
+    .total-balance-amount {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .balance-pill {
+      background-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .section-heading {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin: 22px 0 14px;
+    }
+
+    .section-heading.left {
+      text-align: left;
+      margin: 18px 0 10px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .group-item-card {
+      width: 100%;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.08s ease, box-shadow 0.15s ease;
+    }
+
+    .group-item-card:hover {
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+    }
+
+    .group-item-card:active {
+      transform: scale(0.992);
+    }
+
+    .group-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background-color: var(--accent-green-soft);
+      color: var(--accent-green);
+      font-weight: 700;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .group-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .group-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .group-name {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .group-sub {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .amt-pos {
+      color: var(--accent-green);
+      font-weight: 600;
+    }
+
+    .amt-neg {
+      color: var(--danger-red);
+      font-weight: 600;
+    }
+
+    .detail-hero {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .detail-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+    }
+
+    .detail-group-title {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .menu-wrap {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: 42px;
+      min-width: 185px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+      padding: 6px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dropdown-item {
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .dropdown-item:hover {
+      background-color: var(--bg-app);
+    }
+
+    .dropdown-item.danger {
+      color: var(--danger-red);
+    }
+
+    .group-balance-btn {
+      margin-top: 12px;
+      width: 100%;
+      border: 1px solid var(--border);
+      background-color: var(--bg-app);
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 15px;
+      text-align: left;
+    }
+
+    .expense-square {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .expense-square.clickable {
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+    }
+
+    .expense-square.clickable:hover {
+      border-color: var(--accent-green);
+    }
+
+    .expense-name {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .expense-payer {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .expense-amt {
+      font-size: 16px;
+      font-weight: 700;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .detail-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .segmented-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background-color: #e6e9e8;
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .segmented-tabs.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .seg-tab {
+      border: none;
+      background: transparent;
+      padding: 10px 8px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .seg-tab.active {
+      background-color: var(--surface);
+      color: var(--accent-green);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .card-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .split-banner-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background-color: #fafbfa;
+    }
+
+    .member-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .member-row:last-child {
+      border-bottom: none;
+    }
+
+    .member-check-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .member-check-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-green);
+    }
+
+    .share-input {
+      width: 100px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 10px;
+      font-size: 15px;
+      text-align: right;
+    }
+
+    .item-row-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .small-btn {
+      border: 1px solid var(--border);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .small-btn:hover {
+      background-color: #e8eceb;
+    }
+
+    .transfer-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arrow-badge {
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .profile-avatar-box {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+    }
+
+    .confirm-box {
+      border: 1px solid #f5c2c7;
+      background-color: var(--danger-soft);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ---------------- BOTTOM NAV ---------------- */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 68px;
+      background-color: var(--nav-bg);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      z-index: 30;
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.14);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--nav-inactive);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      height: 100%;
+      font-size: 11px;
+      font-weight: 500;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+
+    .nav-btn svg {
+      width: 24px;
+      height: 24px;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-btn[data-tab="groups"].active {
+      color: var(--nav-active);
+    }
+
+    .nav-btn[data-tab="groups"].active svg {
+      transform: scale(1.22);
+      color: var(--nav-active);
+    }
+
+    .nav-btn.active {
+      color: #ffffff;
     }
   </style>
 </head>
 <body>
-  <main class="auth-screen">
+  <!-- ==================== AUTHENTICATION SCREEN ==================== -->
+  <main id="auth-screen" class="auth-screen">
     <section class="auth-sheet" aria-label="Authentication">
       <h1 class="brand-title">SPLIT</h1>
 
-      <div id="error-box" class="error-banner" role="alert" aria-live="polite"></div>
+      <div id="auth-banner" class="banner hidden" role="alert" aria-live="polite"></div>
 
-      <!-- Sign In Form -->
       <form id="login-form" class="auth-form" novalidate>
         <div class="field-group">
           <input
             id="login-identifier"
-            name="login"
             type="text"
             class="input-control"
             placeholder="Email or username"
@@ -244,21 +833,14 @@
         <div class="field-group">
           <input
             id="login-password"
-            name="password"
             type="password"
             class="input-control has-toggle"
             placeholder="Password"
             autocomplete="current-password"
             required
           />
-          <button
-            type="button"
-            class="toggle-visibility"
-            data-target="login-password"
-            aria-label="Show password"
-            aria-pressed="false"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="toggle-visibility" data-target="login-password" aria-label="Show password">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
               <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
               <line x1="1" y1="1" x2="23" y2="23" />
@@ -269,54 +851,21 @@
         <button id="login-submit" type="submit" class="submit-btn">Sign in with email</button>
 
         <div class="switch-link-wrap">
-          <button id="show-register-btn" type="button" class="switch-link-btn">Create Account</button>
+          <button id="go-register-btn" type="button" class="switch-link-btn">Create Account</button>
         </div>
       </form>
 
-      <!-- Register Form -->
       <form id="register-form" class="auth-form hidden" novalidate>
         <div class="field-group">
-          <input
-            id="register-username"
-            name="username"
-            type="text"
-            class="input-control"
-            placeholder="Username"
-            autocomplete="username"
-            required
-          />
+          <input id="register-username" type="text" class="input-control" placeholder="Username" autocomplete="username" required />
         </div>
-
         <div class="field-group">
-          <input
-            id="register-email"
-            name="email"
-            type="email"
-            class="input-control"
-            placeholder="Email"
-            autocomplete="email"
-            required
-          />
+          <input id="register-email" type="email" class="input-control" placeholder="Email" autocomplete="email" required />
         </div>
-
         <div class="field-group">
-          <input
-            id="register-password"
-            name="password"
-            type="password"
-            class="input-control has-toggle"
-            placeholder="Password"
-            autocomplete="new-password"
-            required
-          />
-          <button
-            type="button"
-            class="toggle-visibility"
-            data-target="register-password"
-            aria-label="Show password"
-            aria-pressed="false"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <input id="register-password" type="password" class="input-control has-toggle" placeholder="Password" autocomplete="new-password" required />
+          <button type="button" class="toggle-visibility" data-target="register-password" aria-label="Show password">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
               <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
               <line x1="1" y1="1" x2="23" y2="23" />
@@ -327,35 +876,447 @@
         <button id="register-submit" type="submit" class="submit-btn">Create account</button>
 
         <div class="switch-link-wrap">
-          <button id="show-login-btn" type="button" class="switch-link-btn">Sign in instead</button>
+          <button id="go-login-btn" type="button" class="switch-link-btn">Back to Login</button>
         </div>
       </form>
     </section>
   </main>
 
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <header id="app-header" class="top-header">
+      <div id="header-content" class="top-header-inner"></div>
+    </header>
+
+    <main id="app-main" class="app-main">
+      <div id="app-banner" class="banner hidden" role="alert" aria-live="polite"></div>
+
+      <!-- 1. GROUPS PAGE -->
+      <section id="view-groups">
+        <button id="total-balance-btn" type="button" class="total-balance-card">
+          <div>
+            <div class="total-balance-label">Total Balance</div>
+            <div id="total-balance-value" class="total-balance-amount">$0.00</div>
+          </div>
+          <span id="total-balance-pill" class="balance-pill">Settled</span>
+        </button>
+
+        <button id="open-add-group-btn" type="button" class="add-group-bar-btn">
+          <span>+ Add Group</span>
+        </button>
+
+        <div class="section-heading">Active Groups</div>
+        <div id="groups-list" class="card-list"></div>
+      </section>
+
+      <!-- 2. TOTAL BALANCE BREAKDOWN PAGE -->
+      <section id="view-total-balance" class="hidden">
+        <div id="total-balance-breakdown-list" class="card-list"></div>
+      </section>
+
+      <!-- 3. ADD GROUP PAGE -->
+      <section id="view-add-group" class="hidden">
+        <form id="add-group-form" class="card-panel">
+          <div>
+            <label class="group-sub" for="new-group-name">Group name</label>
+            <input id="new-group-name" type="text" class="input-control light" placeholder="e.g. Ski Trip" required />
+          </div>
+          <div>
+            <label class="group-sub" for="new-group-photo">Group profile picture URL (optional)</label>
+            <input id="new-group-photo" type="url" class="input-control light" placeholder="https://..." />
+          </div>
+          <button id="confirm-add-group-btn" type="submit" class="submit-btn">Add group</button>
+        </form>
+      </section>
+
+      <!-- 4. GROUP DETAILS PAGE -->
+      <section id="view-group-details" class="hidden">
+        <div class="detail-hero">
+          <div class="detail-title-row">
+            <h2 id="detail-group-name" class="detail-group-title">Group</h2>
+
+            <div class="menu-wrap">
+              <button id="group-menu-btn" type="button" class="icon-btn" aria-label="Group options">&#8942;</button>
+              <div id="group-dropdown" class="dropdown-menu hidden">
+                <button id="menu-group-settings" type="button" class="dropdown-item">group settings</button>
+                <button id="menu-view-members" type="button" class="dropdown-item">view members</button>
+                <button id="menu-leave-group" type="button" class="dropdown-item danger">leave group</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="group-balance-btn" type="button" class="group-balance-btn">
+            <div>
+              <div class="group-sub">Balance (tap for breakdown)</div>
+              <div id="group-user-balance-text" style="font-weight:700; margin-top:2px;">$0.00</div>
+            </div>
+            <span>&#8250;</span>
+          </button>
+
+          <button id="toggle-add-group-member-btn" type="button" class="add-group-bar-btn" style="margin-top:12px;">
+            <span>+ Add user to the group</span>
+          </button>
+
+          <div id="add-group-member-box" class="hidden" style="display:flex; gap:8px; margin-top:10px;">
+            <input id="group-member-username-input" type="text" class="input-control light" placeholder="Enter existing username" />
+            <button id="confirm-add-group-member-btn" type="button" class="small-btn">Add</button>
+          </div>
+        </div>
+
+        <div id="group-subpanel" class="card-panel hidden"></div>
+        <div id="claim-picker-panel" class="card-panel hidden"></div>
+
+        <div class="section-heading left">All expenses</div>
+        <div id="group-expenses-list" class="card-list"></div>
+
+        <div class="detail-actions-row">
+          <button id="group-add-expense-btn" type="button" class="submit-btn green">Add expense</button>
+          <button id="open-pay-btn" type="button" class="submit-btn">Pay</button>
+        </div>
+      </section>
+
+      <!-- 5. GROUP EXPENSE CREATOR PAGE -->
+      <section id="view-group-expense" class="hidden">
+        <div id="group-expense-builder-mount"></div>
+      </section>
+
+      <!-- 6. PAY PAGE -->
+      <section id="view-pay" class="hidden">
+        <form id="pay-form" class="card-panel">
+          <h2 style="font-size:20px;">Transfer money</h2>
+
+          <div class="transfer-flow">
+            <select id="pay-from-select" class="input-control light"></select>
+            <span class="arrow-badge">-&gt;</span>
+            <select id="pay-to-select" class="input-control light"></select>
+          </div>
+
+          <div>
+            <label class="group-sub" for="pay-amount-input">Amount ($)</label>
+            <input id="pay-amount-input" type="number" step="0.01" min="0.01" class="input-control light" placeholder="0.00" required />
+          </div>
+
+          <button id="pay-submit-btn" type="submit" class="submit-btn">Record transfer</button>
+        </form>
+      </section>
+
+      <!-- 7. FRIENDS PAGE -->
+      <section id="view-friends" class="hidden">
+        <div class="card-panel">
+          <button id="toggle-add-friend-btn" type="button" class="submit-btn green" style="margin-top:0;">add friends</button>
+          <div id="add-friend-box" class="hidden" style="display:flex; gap:8px;">
+            <input id="friend-username-input" type="text" class="input-control light" placeholder="Enter existing username" />
+            <button id="confirm-add-friend-btn" type="button" class="small-btn">Add</button>
+          </div>
+
+          <button id="toggle-remove-friend-btn" type="button" class="submit-btn danger" style="margin-top:0;">Remove a friend</button>
+          <div id="remove-friend-box" class="hidden" style="display:flex; gap:8px;">
+            <select id="remove-friend-select" class="input-control light"></select>
+            <button id="confirm-remove-friend-btn" type="button" class="small-btn">Remove</button>
+          </div>
+
+          <button id="toggle-record-payment-btn" type="button" class="submit-btn secondary" style="margin-top:0;">record payment</button>
+          <form id="friend-payment-form" class="hidden" style="display:flex; flex-direction:column; gap:10px; padding-top:4px;">
+            <select id="friend-pay-target" class="input-control light"></select>
+            <select id="friend-pay-direction" class="input-control light">
+              <option value="to_friend">I pay friend (settle / reduce what I owe)</option>
+              <option value="from_friend">Friend pays me (record money received)</option>
+            </select>
+            <input id="friend-pay-amount" type="number" step="0.01" min="0.01" class="input-control light" placeholder="Amount ($)" required />
+            <button type="submit" class="submit-btn" style="height:44px; margin-top:0;">Save payment</button>
+          </form>
+        </div>
+
+        <div class="section-heading left">Friends</div>
+        <div id="friends-list" class="card-list"></div>
+      </section>
+
+      <!-- 8. SHORTCUT ADD EXPENSE PAGE -->
+      <section id="view-add-expense-tab" class="hidden">
+        <div class="segmented-tabs">
+          <button id="shortcut-tab-group" type="button" class="seg-tab active">Divide in a group</button>
+          <button id="shortcut-tab-friend" type="button" class="seg-tab">Divide between friend</button>
+        </div>
+
+        <div id="shortcut-group-panel">
+          <div class="card-panel">
+            <label class="group-sub" for="shortcut-group-select">Select group</label>
+            <select id="shortcut-group-select" class="input-control light"></select>
+          </div>
+          <div id="shortcut-group-builder-mount"></div>
+        </div>
+
+        <form id="shortcut-friend-panel" class="card-panel hidden">
+          <h2 style="font-size:20px;">Charge a Friend</h2>
+          <div>
+            <label class="group-sub" for="charge-friend-select">Select friend</label>
+            <select id="charge-friend-select" class="input-control light"></select>
+          </div>
+          <div>
+            <label class="group-sub" for="charge-friend-name">Expense name (optional)</label>
+            <input id="charge-friend-name" type="text" class="input-control light" placeholder="e.g. Coffee, Lunch" />
+          </div>
+          <div>
+            <label class="group-sub" for="charge-friend-amount">Amount to charge ($)</label>
+            <input id="charge-friend-amount" type="number" step="0.01" min="0.01" class="input-control light" placeholder="0.00" required />
+          </div>
+          <button id="confirm-charge-friend-btn" type="submit" class="submit-btn green">Confirm and Charge Friend</button>
+        </form>
+      </section>
+
+      <!-- 9. PROFILE PAGE -->
+      <section id="view-profile" class="hidden">
+        <div class="card-list">
+          <button id="profile-pic-box" type="button" class="profile-avatar-box">
+            <div id="profile-avatar-preview" class="group-avatar">ME</div>
+            <div class="group-meta">
+              <div id="profile-username-label" class="group-name">User</div>
+              <div class="group-sub">your profile picture (tap to set URL)</div>
+            </div>
+          </button>
+
+          <div id="profile-pic-editor" class="card-panel hidden">
+            <input id="profile-pic-url-input" type="url" class="input-control light" placeholder="https://example.com/avatar.png" />
+            <button id="save-profile-pic-btn" type="button" class="submit-btn green" style="height:44px; margin-top:0;">Save picture URL</button>
+          </div>
+
+          <button id="report-bug-btn" type="button" class="group-item-card">
+            <div class="group-meta">
+              <div class="group-name">Report a bug</div>
+              <div id="report-bug-message" class="group-sub hidden" style="color:var(--text-main); font-weight:600; margin-top:6px;">
+                Send us an email at alexander.jedrzejowski@gmail.com
+              </div>
+            </div>
+            <span>&#8250;</span>
+          </button>
+
+          <button id="logout-btn" type="button" class="submit-btn secondary">Sign out</button>
+
+          <button id="delete-account-btn" type="button" class="submit-btn danger" style="margin-top:12px;">Delete account</button>
+
+          <div id="delete-account-confirm" class="confirm-box hidden">
+            <div style="font-weight:700; color:#991b1b;">Are you sure</div>
+            <button id="confirm-delete-account-btn" type="button" class="submit-btn danger" style="height:44px; margin-top:0;">Yes, delete my account</button>
+            <button id="cancel-delete-account-btn" type="button" class="submit-btn secondary" style="height:44px; margin-top:0;">No, don't delete my account</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" class="nav-btn active" data-tab="groups" aria-label="Groups">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+        </svg>
+        <span>Groups</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="friends" aria-label="Friends">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+        </svg>
+        <span>Friends</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="add-expense" aria-label="Add expense">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4z"/>
+        </svg>
+        <span>Add expense</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="profile" aria-label="Profile">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+        </svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
   <script>
     const TOKEN_KEY = "split_auth_token";
+    const USER_KEY = "split_auth_user";
+    const GROUP_META_KEY = "split_group_meta";
+    const SOCIAL_GRAPH_KEY = "split_shared_social_v1"; // { pairs: { [pairKey]: { a: {id, username}, b: {id, username}, a_owes_b_cents: number } } }
+    const DIRECT_EXPENSES_KEY = "split_direct_expenses";
+    const CLAIM_MAP_KEY = "split_bill_claims";
+    const PROFILE_PIC_KEY = "split_profile_pic";
 
-    const errorBox = document.getElementById("error-box");
+    function loadSocialGraph() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(SOCIAL_GRAPH_KEY) || "{}");
+        return parsed && typeof parsed.pairs === "object" ? parsed : { pairs: {} };
+      } catch (_) {
+        return { pairs: {} };
+      }
+    }
+
+    function makePairKey(idA, idB) {
+      const nA = Number(idA);
+      const nB = Number(idB);
+      return nA < nB ? `${nA}:${nB}` : `${nB}:${nA}`;
+    }
+
+    const state = {
+      token: localStorage.getItem(TOKEN_KEY) || "",
+      user: JSON.parse(localStorage.getItem(USER_KEY) || "null"),
+      groups: [],
+      groupMeta: JSON.parse(localStorage.getItem(GROUP_META_KEY) || "{}"),
+      social: loadSocialGraph(),
+      directExpenses: JSON.parse(localStorage.getItem(DIRECT_EXPENSES_KEY) || "[]"),
+      billClaims: JSON.parse(localStorage.getItem(CLAIM_MAP_KEY) || "{}"),
+      profilePic: localStorage.getItem(PROFILE_PIC_KEY) || "",
+      currentGroupId: null,
+      currentGroupDetail: null,
+    };
+
+    // Returns friends from current user's point of view:
+    // net_cents > 0 => friend owes current user
+    // net_cents < 0 => current user owes friend
+    function getFriendsForCurrentUser() {
+      const myId = Number(state.user?.id);
+      if (!myId) return [];
+      const result = [];
+      for (const [key, edge] of Object.entries(state.social.pairs || {})) {
+        const idA = Number(edge.a?.id);
+        const idB = Number(edge.b?.id);
+        if (idA !== myId && idB !== myId) continue;
+        const iAmA = idA === myId;
+        const peer = iAmA ? edge.b : edge.a;
+        const aOwesBCents = Number(edge.a_owes_b_cents || 0);
+        // If I am A and a_owes_b_cents > 0, I owe B (net = -aOwesBCents).
+        // If I am B and a_owes_b_cents > 0, A owes me (net = +aOwesBCents).
+        const netCents = iAmA ? -aOwesBCents : aOwesBCents;
+        result.push({
+          pairKey: key,
+          user_id: Number(peer.id),
+          username: peer.username,
+          net_cents: netCents,
+        });
+      }
+      return result;
+    }
+
+    // Adjusts net balance from current user's POV (delta > 0 => friend owes me more / I owe friend less)
+    function applyFriendBalanceDelta(peerId, peerUsername, deltaFromMyPovCents) {
+      const myId = Number(state.user?.id);
+      const otherId = Number(peerId);
+      if (!myId || !otherId || myId === otherId) return;
+      const key = makePairKey(myId, otherId);
+      if (!state.social.pairs[key]) {
+        const aIsFirst = myId < otherId;
+        state.social.pairs[key] = {
+          a: aIsFirst ? { id: myId, username: state.user?.username || `User #${myId}` } : { id: otherId, username: peerUsername },
+          b: aIsFirst ? { id: otherId, username: peerUsername } : { id: myId, username: state.user?.username || `User #${myId}` },
+          a_owes_b_cents: 0,
+        };
+      }
+      const edge = state.social.pairs[key];
+      const iAmA = Number(edge.a.id) === myId;
+      // deltaFromMyPovCents > 0 means a_owes_b decreases if iAmA, or increases if !iAmA
+      const aOwesDelta = iAmA ? -Number(deltaFromMyPovCents) : Number(deltaFromMyPovCents);
+      edge.a_owes_b_cents = Number(edge.a_owes_b_cents || 0) + aOwesDelta;
+      persistLocalStore();
+    }
+
+    const authScreen = document.getElementById("auth-screen");
+    const appShell = document.getElementById("app-shell");
+    const authBanner = document.getElementById("auth-banner");
+    const appBanner = document.getElementById("app-banner");
+    const headerContent = document.getElementById("header-content");
     const loginForm = document.getElementById("login-form");
     const registerForm = document.getElementById("register-form");
-    const showRegisterBtn = document.getElementById("show-register-btn");
-    const showLoginBtn = document.getElementById("show-login-btn");
-    const loginSubmit = document.getElementById("login-submit");
-    const registerSubmit = document.getElementById("register-submit");
 
-    function showError(message) {
-      errorBox.textContent = message;
-      errorBox.classList.add("visible");
+    const views = {
+      groups: document.getElementById("view-groups"),
+      totalBalance: document.getElementById("view-total-balance"),
+      addGroup: document.getElementById("view-add-group"),
+      groupDetails: document.getElementById("view-group-details"),
+      groupExpense: document.getElementById("view-group-expense"),
+      pay: document.getElementById("view-pay"),
+      friends: document.getElementById("view-friends"),
+      addExpenseTab: document.getElementById("view-add-expense-tab"),
+      profile: document.getElementById("view-profile"),
+    };
+
+    function formatMoney(cents) {
+      const n = Number(cents || 0) / 100;
+      const sign = n < 0 ? "-" : "";
+      return `${sign}$${Math.abs(n).toFixed(2)}`;
     }
 
-    function clearError() {
-      errorBox.textContent = "";
-      errorBox.classList.remove("visible");
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[m]));
     }
 
-    function setMode(mode) {
-      clearError();
+    function initials(name) {
+      const parts = String(name || "GP").trim().split(/\s+/);
+      return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase() || "GP";
+    }
+
+    function showBanner(el, msg, type = "error") {
+      el.textContent = msg;
+      el.className = `banner ${type}`;
+    }
+
+    function hideBanner(el) {
+      el.textContent = "";
+      el.className = "banner hidden";
+    }
+
+    function persistLocalStore() {
+      localStorage.setItem(GROUP_META_KEY, JSON.stringify(state.groupMeta));
+      localStorage.setItem(SOCIAL_GRAPH_KEY, JSON.stringify(state.social));
+      localStorage.setItem(DIRECT_EXPENSES_KEY, JSON.stringify(state.directExpenses));
+      localStorage.setItem(CLAIM_MAP_KEY, JSON.stringify(state.billClaims));
+      localStorage.setItem(PROFILE_PIC_KEY, state.profilePic);
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+      const res = await fetch(path, { ...options, headers });
+      let data = null;
+      try { data = await res.json(); } catch (_) { data = null; }
+      if (res.status === 401 && !path.startsWith("/auth/")) {
+        logoutLocal("Session expired. Please sign in again.");
+        throw new Error("Unauthorized");
+      }
+      if (!res.ok) {
+        throw new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    async function lookupUserByUsername(username) {
+      const res = await apiFetch(`/users/lookup?username=${encodeURIComponent(username)}`);
+      const userObj = res?.user || res;
+      const uid = Number(userObj?.id ?? userObj?.user_id ?? 0);
+      if (!uid) return null;
+      return {
+        id: uid,
+        username: userObj?.username || username,
+      };
+    }
+
+    function logoutLocal(message = "") {
+      state.token = "";
+      state.user = null;
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      appShell.classList.add("hidden");
+      authScreen.classList.remove("hidden");
+      switchAuthMode("login", message, "info");
+    }
+
+    // ---------------- AUTH ----------------
+    function switchAuthMode(mode, message = "", type = "info") {
+      hideBanner(authBanner);
+      if (message) showBanner(authBanner, message, type);
       if (mode === "register") {
         loginForm.classList.add("hidden");
         registerForm.classList.remove("hidden");
@@ -365,106 +1326,1274 @@
       }
     }
 
-    showRegisterBtn.addEventListener("click", () => setMode("register"));
-    showLoginBtn.addEventListener("click", () => setMode("login"));
+    document.getElementById("go-register-btn").addEventListener("click", () => switchAuthMode("register"));
+    document.getElementById("go-login-btn").addEventListener("click", () => switchAuthMode("login"));
 
     document.querySelectorAll(".toggle-visibility").forEach((btn) => {
       btn.addEventListener("click", () => {
         const input = document.getElementById(btn.dataset.target);
-        if (!input) return;
-        const showing = input.type === "text";
-        input.type = showing ? "password" : "text";
-        btn.setAttribute("aria-pressed", String(!showing));
-        btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        if (input) input.type = input.type === "password" ? "text" : "password";
       });
-    });
-
-    async function postAuth(path, payload) {
-      const res = await fetch(path, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      let data = null;
-      try {
-        data = await res.json();
-      } catch (_) {
-        data = null;
-      }
-      if (!res.ok) {
-        const msg = (data && (data.error || data.message)) || `Request failed (${res.status})`;
-        throw new Error(msg);
-      }
-      return data;
-    }
-
-    function handleAuthSuccess(data) {
-      if (data && data.token) {
-        localStorage.setItem(TOKEN_KEY, data.token);
-      }
-      // Dispatch a custom event so your main app shell can react when wired up
-      window.dispatchEvent(new CustomEvent("split:authenticated", { detail: data }));
-    }
-
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clearError();
-
-      const loginValue = document.getElementById("login-identifier").value.trim();
-      const passwordValue = document.getElementById("login-password").value;
-
-      if (!loginValue || !passwordValue) {
-        showError("Please enter your email/username and password.");
-        return;
-      }
-
-      loginSubmit.disabled = true;
-      loginSubmit.textContent = "Signing in...";
-      try {
-        // Sends both `login` and `email` in case your handler checks either key
-        const data = await postAuth("/auth/login", {
-          login: loginValue,
-          email: loginValue,
-          password: passwordValue,
-        });
-        handleAuthSuccess(data);
-      } catch (err) {
-        showError(err.message || "Sign in failed.");
-      } finally {
-        loginSubmit.disabled = false;
-        loginSubmit.textContent = "Sign in with email";
-      }
     });
 
     registerForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      clearError();
+      hideBanner(authBanner);
+      const username = document.getElementById("register-username").value.trim();
+      const email = document.getElementById("register-email").value.trim();
+      const password = document.getElementById("register-password").value;
+      if (!username || !email || !password) {
+        showBanner(authBanner, "Please enter username, email, and password.", "error");
+        return;
+      }
+      const btn = document.getElementById("register-submit");
+      btn.disabled = true;
+      btn.textContent = "Creating account...";
+      try {
+        await apiFetch("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ username, email, password }),
+        });
+        registerForm.reset();
+        document.getElementById("login-identifier").value = email || username;
+        document.getElementById("login-password").value = "";
+        switchAuthMode("login", "Account created. Please sign in with your credentials.", "info");
+      } catch (err) {
+        showBanner(authBanner, err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create account";
+      }
+    });
 
-      const usernameValue = document.getElementById("register-username").value.trim();
-      const emailValue = document.getElementById("register-email").value.trim();
-      const passwordValue = document.getElementById("register-password").value;
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanner(authBanner);
+      const login = document.getElementById("login-identifier").value.trim();
+      const password = document.getElementById("login-password").value;
+      if (!login || !password) {
+        showBanner(authBanner, "Please enter your email/username and password.", "error");
+        return;
+      }
+      const btn = document.getElementById("login-submit");
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+      try {
+        const data = await apiFetch("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ login, email: login, password }),
+        });
+        state.token = data.token || "";
+        let userId = Number(data.user?.id ?? data.user_id ?? data.id ?? 0);
+        let username = data.user?.username || data.username || "";
+        if (!userId || !username) {
+          try {
+            const lookedUp = await lookupUserByUsername(login);
+            if (lookedUp) {
+              userId = userId || lookedUp.id;
+              username = username || lookedUp.username;
+            }
+          } catch (_) {}
+        }
+        state.user = {
+          id: userId,
+          username: username || login,
+          email: data.user?.email || data.email || "",
+        };
+        localStorage.setItem(TOKEN_KEY, state.token);
+        localStorage.setItem(USER_KEY, JSON.stringify(state.user));
+        authScreen.classList.add("hidden");
+        appShell.classList.remove("hidden");
+        await navigateTo("groups");
+      } catch (err) {
+        showBanner(authBanner, err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign in with email";
+      }
+    });
 
-      if (!usernameValue || !emailValue || !passwordValue) {
-        showError("Please fill in username, email, and password.");
+    // ---------------- NAVIGATION ----------------
+    function showView(viewKey) {
+      Object.values(views).forEach((v) => v.classList.add("hidden"));
+      views[viewKey].classList.remove("hidden");
+      hideBanner(appBanner);
+    }
+
+    function setNavActive(tabName) {
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+    }
+
+    function renderHeader({ title, subtitle = "", backTarget = null, rightHtml = "" }) {
+      headerContent.innerHTML = `
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          ${backTarget ? `<button id="header-back-btn" type="button" class="icon-btn">&#8592; Go back</button>` : ""}
+          <div style="min-width:0;">
+            <div class="page-title">${escapeHtml(title)}</div>
+            ${subtitle ? `<div class="page-subtitle">${escapeHtml(subtitle)}</div>` : ""}
+          </div>
+        </div>
+        <div>${rightHtml}</div>
+      `;
+      if (backTarget) {
+        document.getElementById("header-back-btn").addEventListener("click", () => navigateTo(backTarget));
+      }
+      const topAdd = document.getElementById("header-add-group-btn");
+      if (topAdd) topAdd.addEventListener("click", () => navigateTo("addGroup"));
+    }
+
+    async function navigateTo(target) {
+      if (target === "groups") {
+        setNavActive("groups");
+        showView("groups");
+        renderHeader({
+          title: "My Groups",
+          subtitle: "Manage shared expenses",
+          rightHtml: `<button id="header-add-group-btn" type="button" class="add-circle-btn" aria-label="Add group">+</button>`,
+        });
+        await loadGroupsPage();
+      } else if (target === "totalBalance") {
+        setNavActive("groups");
+        showView("totalBalance");
+        renderHeader({ title: "Total Balance", backTarget: "groups" });
+        await loadTotalBalanceBreakdown();
+      } else if (target === "addGroup") {
+        setNavActive("groups");
+        showView("addGroup");
+        renderHeader({ title: "Add Group", backTarget: "groups" });
+      } else if (target === "groupDetails") {
+        setNavActive("groups");
+        showView("groupDetails");
+        document.getElementById("group-subpanel").classList.add("hidden");
+        document.getElementById("claim-picker-panel").classList.add("hidden");
+        document.getElementById("group-dropdown").classList.add("hidden");
+        document.getElementById("add-group-member-box").classList.add("hidden");
+        renderHeader({ title: "Group Details", backTarget: "groups" });
+        await loadGroupDetails(state.currentGroupId);
+      } else if (target === "groupExpense") {
+        setNavActive("groups");
+        showView("groupExpense");
+        renderHeader({ title: "New Expense", backTarget: "groupDetails" });
+        await renderExpenseBuilderInto("group-expense-builder-mount", state.currentGroupId, "groupDetails");
+      } else if (target === "pay") {
+        setNavActive("groups");
+        showView("pay");
+        renderHeader({ title: "Pay", backTarget: "groupDetails" });
+        await setupPayPage(state.currentGroupId);
+      } else if (target === "friends") {
+        setNavActive("friends");
+        showView("friends");
+        renderHeader({ title: "Friends" });
+        renderFriendsPage();
+      } else if (target === "add-expense") {
+        setNavActive("add-expense");
+        showView("addExpenseTab");
+        renderHeader({ title: "Add Expense" });
+        await setupShortcutExpenseTab();
+      } else if (target === "profile") {
+        setNavActive("profile");
+        showView("profile");
+        renderHeader({ title: "Profile" });
+        renderProfilePage();
+      }
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => navigateTo(btn.dataset.tab));
+    });
+
+    // ---------------- GROUPS & TOTAL BALANCE ----------------
+    function extractGroupNetForUser(balancesPayload, userId) {
+      const list = Array.isArray(balancesPayload)
+        ? balancesPayload
+        : (balancesPayload?.balances || balancesPayload?.members || []);
+      const found = list.find((m) => Number(m.user_id ?? m.id) === Number(userId));
+      return Number(found?.net_cents ?? found?.balance_cents ?? 0);
+    }
+
+    async function loadGroupsPage() {
+      const listEl = document.getElementById("groups-list");
+      listEl.innerHTML = `<div class="group-sub">Loading groups...</div>`;
+      const uid = Number(state.user?.id);
+      let groups = [];
+      try {
+        const res = await apiFetch(`/users/${uid}/groups`);
+        groups = Array.isArray(res) ? res : (res?.groups || []);
+      } catch (err) {
+        showBanner(appBanner, err.message, "error");
+      }
+
+      const enriched = await Promise.all(
+        groups.map(async (g) => {
+          const gid = Number(g.id ?? g.group_id);
+          let netCents = 0;
+          try {
+            const bal = await apiFetch(`/groups/${gid}/balances`);
+            netCents = extractGroupNetForUser(bal, uid);
+          } catch (_) {}
+          return {
+            id: gid,
+            name: g.name || `Group #${gid}`,
+            photo_url: g.photo_url || state.groupMeta[gid]?.photo_url || "",
+            net_cents: netCents,
+          };
+        })
+      );
+
+      state.groups = enriched;
+      const totalCents = enriched.reduce((sum, g) => sum + g.net_cents, 0);
+      document.getElementById("total-balance-value").textContent = formatMoney(Math.abs(totalCents));
+      document.getElementById("total-balance-pill").textContent =
+        totalCents > 0 ? "You are owed" : totalCents < 0 ? "You owe" : "Settled";
+
+      if (!enriched.length) {
+        listEl.innerHTML = `<div class="group-sub" style="text-align:center; padding:18px;">No groups yet. Tap "+ Add Group" to create one.</div>`;
         return;
       }
 
-      registerSubmit.disabled = true;
-      registerSubmit.textContent = "Creating account...";
-      try {
-        const data = await postAuth("/auth/register", {
-          username: usernameValue,
-          email: emailValue,
-          password: passwordValue,
+      listEl.innerHTML = enriched
+        .map((g) => {
+          let subText = "Settled up";
+          if (g.net_cents > 0) subText = `You are owed <span class="amt-pos">${formatMoney(g.net_cents)}</span>`;
+          else if (g.net_cents < 0) subText = `You owe <span class="amt-neg">${formatMoney(Math.abs(g.net_cents))}</span>`;
+          const avatarHtml = g.photo_url
+            ? `<img src="${escapeHtml(g.photo_url)}" alt="${escapeHtml(g.name)}" />`
+            : escapeHtml(initials(g.name));
+          return `
+            <button type="button" class="group-item-card" data-group-id="${g.id}">
+              <div class="group-avatar">${avatarHtml}</div>
+              <div class="group-meta">
+                <div class="group-name">${escapeHtml(g.name)}</div>
+                <div class="group-sub">${subText}</div>
+              </div>
+              <span style="color:var(--text-muted); font-size:20px;">&#8250;</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      listEl.querySelectorAll(".group-item-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.currentGroupId = Number(card.dataset.groupId);
+          navigateTo("groupDetails");
         });
-        handleAuthSuccess(data);
+      });
+    }
+
+    document.getElementById("total-balance-btn").addEventListener("click", () => navigateTo("totalBalance"));
+    document.getElementById("open-add-group-btn").addEventListener("click", () => navigateTo("addGroup"));
+
+    async function loadTotalBalanceBreakdown() {
+      const container = document.getElementById("total-balance-breakdown-list");
+      container.innerHTML = `<div class="group-sub">Calculating balances...</div>`;
+      const myId = Number(state.user?.id);
+      const peerMap = new Map();
+
+      for (const g of state.groups) {
+        let members = [];
+        try {
+          const mRes = await apiFetch(`/groups/${g.id}/members`);
+          members = Array.isArray(mRes) ? mRes : (mRes?.members || []);
+        } catch (_) {}
+
+        for (const m of members) {
+          const otherId = Number(m.user_id ?? m.id);
+          if (!otherId || otherId === myId) continue;
+          const name = m.username || m.name || `User #${otherId}`;
+          let pairNet = 0;
+          try {
+            const pRes = await apiFetch(`/balances/pair?group_id=${g.id}&user_id=${myId}&other_user_id=${otherId}`);
+            pairNet = Number(pRes?.net_cents ?? 0);
+          } catch (_) {}
+          if (pairNet !== 0) {
+            if (!peerMap.has(otherId)) peerMap.set(otherId, { name, netCents: 0, groups: new Set() });
+            const entry = peerMap.get(otherId);
+            entry.netCents += pairNet;
+            entry.groups.add(g.name);
+          }
+        }
+      }
+
+      for (const f of getFriendsForCurrentUser()) {
+        const net = Number(f.net_cents || 0);
+        if (net !== 0) {
+          const key = `friend_${f.user_id}`;
+          if (!peerMap.has(key)) peerMap.set(key, { name: f.username, netCents: 0, groups: new Set() });
+          const entry = peerMap.get(key);
+          entry.netCents += net;
+          entry.groups.add("Direct (no group)");
+        }
+      }
+
+      const rows = Array.from(peerMap.values()).filter((r) => r.netCents !== 0);
+      if (!rows.length) {
+        container.innerHTML = `<div class="group-sub" style="text-align:center; padding:24px;">No unsettled balances with anyone.</div>`;
+        return;
+      }
+
+      container.innerHTML = rows
+        .map((r) => {
+          const groupsStr = Array.from(r.groups).join(", ");
+          const amtHtml = r.netCents > 0
+            ? `<span class="amt-pos">Owes you ${formatMoney(r.netCents)}</span>`
+            : `<span class="amt-neg">You owe ${formatMoney(Math.abs(r.netCents))}</span>`;
+          return `
+            <div class="expense-square">
+              <div>
+                <div class="expense-name">${escapeHtml(r.name)}</div>
+                <div class="expense-payer">Groups: ${escapeHtml(groupsStr)}</div>
+              </div>
+              <div class="expense-amt">${amtHtml}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // ---------------- ADD GROUP ----------------
+    document.getElementById("add-group-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanner(appBanner);
+      const name = document.getElementById("new-group-name").value.trim();
+      const photoUrl = document.getElementById("new-group-photo").value.trim();
+      if (!name) return;
+
+      const btn = document.getElementById("confirm-add-group-btn");
+      btn.disabled = true;
+      btn.textContent = "Creating...";
+      try {
+        const created = await apiFetch("/groups", {
+          method: "POST",
+          body: JSON.stringify({ name, creator_user_id: state.user?.id }),
+        });
+        const newId = Number(created?.id ?? created?.group_id);
+        if (newId && photoUrl) {
+          state.groupMeta[newId] = { photo_url: photoUrl };
+          persistLocalStore();
+        }
+        document.getElementById("add-group-form").reset();
+        await navigateTo("groups");
       } catch (err) {
-        showError(err.message || "Registration failed.");
+        showBanner(appBanner, err.message, "error");
       } finally {
-        registerSubmit.disabled = false;
-        registerSubmit.textContent = "Create account";
+        btn.disabled = false;
+        btn.textContent = "Add group";
       }
     });
+
+    // ---------------- GROUP DETAILS, ADD USER TO GROUP & ITEM CLAIMING ----------------
+    document.getElementById("toggle-add-group-member-btn").addEventListener("click", () => {
+      document.getElementById("add-group-member-box").classList.toggle("hidden");
+    });
+
+    document.getElementById("confirm-add-group-member-btn").addEventListener("click", async () => {
+      hideBanner(appBanner);
+      const input = document.getElementById("group-member-username-input");
+      const username = input.value.trim();
+      const groupId = Number(state.currentGroupId);
+      if (!username || !groupId) return;
+
+      try {
+        const found = await lookupUserByUsername(username);
+        if (!found) {
+          showBanner(appBanner, `User "${username}" does not exist.`, "error");
+          return;
+        }
+        await apiFetch(`/groups/${groupId}/members`, {
+          method: "POST",
+          body: JSON.stringify({ user_id: found.id }),
+        });
+        input.value = "";
+        document.getElementById("add-group-member-box").classList.add("hidden");
+        showBanner(appBanner, `Added ${found.username} to the group.`, "info");
+        await loadGroupDetails(groupId);
+      } catch (err) {
+        showBanner(appBanner, err.message, "error");
+      }
+    });
+
+    async function loadGroupDetails(groupId) {
+      const uid = Number(state.user?.id);
+      let groupObj = state.groups.find((g) => Number(g.id) === Number(groupId)) || { id: groupId, name: `Group #${groupId}`, net_cents: 0 };
+      let members = [];
+      let bills = [];
+      let userNetCents = groupObj.net_cents || 0;
+
+      try {
+        const gRes = await apiFetch(`/groups/${groupId}`);
+        if (gRes?.name) groupObj.name = gRes.name;
+      } catch (_) {}
+      try {
+        const mRes = await apiFetch(`/groups/${groupId}/members`);
+        members = Array.isArray(mRes) ? mRes : (mRes?.members || []);
+      } catch (_) {}
+      try {
+        const balRes = await apiFetch(`/groups/${groupId}/balances`);
+        userNetCents = extractGroupNetForUser(balRes, uid);
+      } catch (_) {}
+      try {
+        const bRes = await apiFetch(`/groups/${groupId}/bills`);
+        bills = Array.isArray(bRes) ? bRes : (bRes?.bills || []);
+      } catch (_) {}
+
+      state.currentGroupDetail = { group: groupObj, members, bills, userNetCents };
+      document.getElementById("detail-group-name").textContent = groupObj.name;
+
+      const balEl = document.getElementById("group-user-balance-text");
+      if (userNetCents > 0) balEl.innerHTML = `<span class="amt-pos">You are owed ${formatMoney(userNetCents)}</span>`;
+      else if (userNetCents < 0) balEl.innerHTML = `<span class="amt-neg">You owe ${formatMoney(Math.abs(userNetCents))}</span>`;
+      else balEl.innerHTML = `<span>Settled ($0.00)</span>`;
+
+      const expList = document.getElementById("group-expenses-list");
+      if (!bills.length) {
+        expList.innerHTML = `<div class="group-sub" style="padding:12px 0;">No expenses in this group yet.</div>`;
+        return;
+      }
+
+      const detailedBills = await Promise.all(
+        bills.map(async (b) => {
+          const bid = Number(b.id ?? b.bill_id);
+          let details = null;
+          try { details = await apiFetch(`/bills/${bid}`); } catch (_) {}
+          return { bill: b, details };
+        })
+      );
+
+      expList.innerHTML = detailedBills
+        .map(({ bill, details }) => {
+          const bid = Number(bill.id ?? bill.bill_id);
+          const label = bill.note || bill.title || `Expense #${bid}`;
+          const payerId = Number(bill.payer_id ?? details?.bill?.payer_id ?? 0);
+          const totalCents = Number(bill.total_cents ?? details?.bill?.total_cents ?? 0);
+          const modeStr = String(bill.split_mode ?? details?.bill?.split_mode ?? "").toLowerCase();
+          const hasItems = (details?.items && details.items.length > 0) || modeStr === "claim" || Boolean(state.billClaims[bid]);
+          const charges = details?.charges || [];
+
+          let deltaCents = 0;
+          if (charges.length) {
+            for (const c of charges) {
+              if (Number(c.lender_id) === uid && Number(c.borrower_id) !== uid) deltaCents += Number(c.amount_cents || 0);
+              else if (Number(c.borrower_id) === uid && Number(c.lender_id) !== uid) deltaCents -= Number(c.amount_cents || 0);
+            }
+          } else {
+            const cnt = Math.max(1, members.length || 1);
+            const share = Math.round(totalCents / cnt);
+            deltaCents = payerId === uid ? totalCents - share : -share;
+          }
+
+          let amtDisplay = `<span style="color:var(--text-muted);">$0.00</span>`;
+          let roleNote = payerId === uid ? "You paid" : "Paid by member";
+          if (deltaCents > 0) {
+            amtDisplay = `<span class="amt-pos">+${formatMoney(deltaCents)}</span>`;
+            roleNote = "You will receive";
+          } else if (deltaCents < 0) {
+            amtDisplay = `<span class="amt-neg">-${formatMoney(Math.abs(deltaCents))}</span>`;
+            roleNote = "You owe";
+          }
+
+          return `
+            <button type="button" class="expense-square ${hasItems ? "clickable" : ""}" data-bill-id="${bid}" data-has-items="${hasItems ? "1" : "0"}">
+              <div>
+                <div class="expense-name">${escapeHtml(label)}</div>
+                <div class="expense-payer">${escapeHtml(roleNote)} &middot; Total ${formatMoney(totalCents)}${hasItems ? " &middot; Tap to claim items" : ""}</div>
+              </div>
+              <div class="expense-amt">${amtDisplay}</div>
+            </button>
+          `;
+        })
+        .join("");
+
+      expList.querySelectorAll(".expense-square.clickable").forEach((el) => {
+        el.addEventListener("click", () => {
+          const bid = Number(el.dataset.billId);
+          const found = detailedBills.find((x) => Number(x.bill.id ?? x.bill.bill_id) === bid);
+          openClaimPicker(bid, found?.bill, found?.details);
+        });
+      });
+    }
+
+    function openClaimPicker(billId, bill, details) {
+      const panel = document.getElementById("claim-picker-panel");
+      const uid = Number(state.user?.id);
+      const localRecord = state.billClaims[billId];
+      const items = (details?.items && details.items.length)
+        ? details.items.map((it, idx) => ({
+            id: it.id ?? idx,
+            name: it.name || `Item #${idx + 1}`,
+            price_cents: Number(it.price_cents || 0),
+            claimants: Array.isArray(it.claimant_user_ids) ? it.claimant_user_ids.map(Number) : [],
+          }))
+        : (localRecord?.items || []);
+
+      if (!items.length) {
+        panel.classList.remove("hidden");
+        panel.innerHTML = `<div style="font-weight:700;">${escapeHtml(bill?.note || `Expense #${billId}`)}</div><div class="group-sub">No itemized list stored for this bill.</div>`;
+        return;
+      }
+
+      panel.classList.remove("hidden");
+      panel.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-weight:700;">Claim items: ${escapeHtml(bill?.note || `Expense #${billId}`)}</div>
+          <button id="close-claim-picker" type="button" class="small-btn">Close</button>
+        </div>
+        <div class="group-sub">Each item's price is divided evenly among everyone who claims it.</div>
+        <div id="claim-items-rows">
+          ${items.map((it, idx) => {
+            const checked = it.claimants.includes(uid);
+            const splitCount = Math.max(1, it.claimants.length);
+            const perPerson = Math.round(it.price_cents / splitCount);
+            return `
+              <div class="member-row">
+                <label class="member-check-label">
+                  <input type="checkbox" class="claim-item-cb" data-idx="${idx}" ${checked ? "checked" : ""} />
+                  <span>${escapeHtml(it.name)} (${formatMoney(it.price_cents)})</span>
+                </label>
+                <span class="group-sub">Split ${splitCount}x (${formatMoney(perPerson)})</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <button id="save-claims-btn" type="button" class="submit-btn green" style="height:44px; margin-top:4px;">Save my claimed items</button>
+      `;
+
+      document.getElementById("close-claim-picker").addEventListener("click", () => panel.classList.add("hidden"));
+      document.getElementById("save-claims-btn").addEventListener("click", async () => {
+        const cbs = Array.from(panel.querySelectorAll(".claim-item-cb"));
+        const updatedItems = items.map((it, idx) => {
+          const set = new Set(it.claimants);
+          if (cbs[idx]?.checked) set.add(uid);
+          else set.delete(uid);
+          return { ...it, claimants: Array.from(set) };
+        });
+
+        state.billClaims[billId] = { items: updatedItems };
+        persistLocalStore();
+
+        try {
+          await apiFetch(`/bills/${billId}/claims`, {
+            method: "POST",
+            body: JSON.stringify({
+              user_id: uid,
+              items: updatedItems.map((it) => ({
+                item_id: it.id,
+                name: it.name,
+                claimant_user_ids: it.claimants,
+              })),
+            }),
+          });
+        } catch (_) {}
+
+        panel.classList.add("hidden");
+        showBanner(appBanner, "Updated claimed items.", "info");
+      });
+    }
+
+    document.getElementById("group-balance-btn").addEventListener("click", async () => {
+      const panel = document.getElementById("group-subpanel");
+      const detail = state.currentGroupDetail;
+      if (!detail) return;
+      const myId = Number(state.user?.id);
+      const lines = await Promise.all(
+        detail.members
+          .filter((m) => Number(m.user_id ?? m.id) !== myId)
+          .map(async (m) => {
+            const otherId = Number(m.user_id ?? m.id);
+            const name = m.username || m.name || `User #${otherId}`;
+            let net = 0;
+            try {
+              const p = await apiFetch(`/balances/pair?group_id=${detail.group.id}&user_id=${myId}&other_user_id=${otherId}`);
+              net = Number(p?.net_cents ?? 0);
+            } catch (_) {}
+            return { name, net };
+          })
+      );
+      panel.classList.remove("hidden");
+      panel.innerHTML = `
+        <div style="font-weight:700;">Member balance breakdown</div>
+        ${lines.length
+          ? lines.map((l) =>
+              l.net > 0 ? `<div class="group-sub">${escapeHtml(l.name)} owes you <span class="amt-pos">${formatMoney(l.net)}</span></div>`
+              : l.net < 0 ? `<div class="group-sub">You owe ${escapeHtml(l.name)} <span class="amt-neg">${formatMoney(Math.abs(l.net))}</span></div>`
+              : `<div class="group-sub">${escapeHtml(l.name)}: Settled</div>`
+            ).join("")
+          : `<div class="group-sub">No other members in this group.</div>`}
+      `;
+    });
+
+    const groupMenuBtn = document.getElementById("group-menu-btn");
+    const groupDropdown = document.getElementById("group-dropdown");
+    groupMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      groupDropdown.classList.toggle("hidden");
+    });
+    document.addEventListener("click", () => groupDropdown.classList.add("hidden"));
+
+    document.getElementById("menu-view-members").addEventListener("click", () => {
+      const panel = document.getElementById("group-subpanel");
+      const members = state.currentGroupDetail?.members || [];
+      panel.classList.remove("hidden");
+      panel.innerHTML = `
+        <div style="font-weight:700;">Group members (${members.length})</div>
+        ${members.map((m) => `<div class="group-sub" style="padding:6px 0; border-bottom:1px solid var(--border);">${escapeHtml(m.username || m.name || `User #${m.user_id ?? m.id}`)}</div>`).join("")}
+      `;
+    });
+
+    document.getElementById("menu-group-settings").addEventListener("click", () => {
+      const panel = document.getElementById("group-subpanel");
+      const detail = state.currentGroupDetail;
+      if (!detail) return;
+      const curPhoto = state.groupMeta[detail.group.id]?.photo_url || detail.group.photo_url || "";
+      panel.classList.remove("hidden");
+      panel.innerHTML = `
+        <div style="font-weight:700;">Group settings</div>
+        <input id="edit-group-name" type="text" class="input-control light" value="${escapeHtml(detail.group.name)}" placeholder="Group name" />
+        <input id="edit-group-photo" type="url" class="input-control light" value="${escapeHtml(curPhoto)}" placeholder="Profile picture URL" />
+        <button id="save-group-settings-btn" type="button" class="submit-btn" style="height:44px; margin-top:0;">Save changes</button>
+        <button id="delete-group-btn" type="button" class="submit-btn danger" style="height:44px; margin-top:0;">Delete group</button>
+      `;
+
+      document.getElementById("save-group-settings-btn").addEventListener("click", async () => {
+        const newName = document.getElementById("edit-group-name").value.trim();
+        const newPhoto = document.getElementById("edit-group-photo").value.trim();
+        if (!newName) return;
+        state.groupMeta[detail.group.id] = { photo_url: newPhoto };
+        persistLocalStore();
+        try {
+          await apiFetch(`/groups/${detail.group.id}`, { method: "PATCH", body: JSON.stringify({ name: newName, photo_url: newPhoto }) });
+        } catch (_) {}
+        detail.group.name = newName;
+        document.getElementById("detail-group-name").textContent = newName;
+        showBanner(appBanner, "Group settings saved.", "info");
+      });
+
+      document.getElementById("delete-group-btn").addEventListener("click", async () => {
+        hideBanner(appBanner);
+        if (Number(detail.userNetCents || 0) !== 0) {
+          showBanner(appBanner, "Settle all your group expenses to leave a group", "error");
+          return;
+        }
+        try {
+          await apiFetch(`/groups/${detail.group.id}`, { method: "DELETE" });
+          delete state.groupMeta[detail.group.id];
+          persistLocalStore();
+          await navigateTo("groups");
+        } catch (err) {
+          showBanner(appBanner, err.message || "Settle all your group expenses to leave a group", "error");
+        }
+      });
+    });
+
+    document.getElementById("menu-leave-group").addEventListener("click", async () => {
+      hideBanner(appBanner);
+      const detail = state.currentGroupDetail;
+      if (!detail) return;
+      if (Number(detail.userNetCents || 0) !== 0) {
+        showBanner(appBanner, "Settle all your group expenses to leave a group", "error");
+        return;
+      }
+      try {
+        await apiFetch(`/groups/${detail.group.id}/members/${state.user.id}`, { method: "DELETE" });
+        await navigateTo("groups");
+      } catch (err) {
+        showBanner(appBanner, err.message || "Settle all your group expenses to leave a group", "error");
+      }
+    });
+
+    document.getElementById("group-add-expense-btn").addEventListener("click", () => navigateTo("groupExpense"));
+    document.getElementById("open-pay-btn").addEventListener("click", () => navigateTo("pay"));
+
+    // ---------------- REUSABLE GROUP EXPENSE BUILDER ----------------
+    async function renderExpenseBuilderInto(mountId, groupId, afterSubmitTarget) {
+      const mount = document.getElementById(mountId);
+      let members = [];
+      try {
+        const mRes = await apiFetch(`/groups/${groupId}/members`);
+        members = Array.isArray(mRes) ? mRes : (mRes?.members || []);
+      } catch (_) {}
+      if (!members.length && state.user) {
+        members = [{ id: state.user.id, username: state.user.username || "You" }];
+      }
+
+      const uid = Number(state.user?.id);
+      let mode = "equal";
+      let items = [{ name: "", price: "" }];
+
+      mount.innerHTML = `
+        <div class="card-panel">
+          <h2 style="font-size:20px;">How should we split it?</h2>
+
+          <div class="segmented-tabs three">
+            <button type="button" class="seg-tab active" data-mode="equal">Split evenly</button>
+            <button type="button" class="seg-tab" data-mode="uneven">Uneven split</button>
+            <button type="button" class="seg-tab" data-mode="claim">Claim items</button>
+          </div>
+
+          <div class="split-banner-box">
+            <div style="font-weight:700;">Everyone pays the same</div>
+            <div class="group-sub">Adjust participants, shares, or itemized claims below</div>
+          </div>
+
+          <div>
+            <label class="group-sub">Expense name</label>
+            <input type="text" class="input-control light exp-name-input" placeholder="Dinner, Taxi, ..." required />
+          </div>
+
+          <div id="exp-total-wrap">
+            <label class="group-sub">Amount ($)</label>
+            <input type="number" step="0.01" min="0.01" class="input-control light exp-amount-input" placeholder="0.00" />
+          </div>
+
+          <div class="mode-section" data-section="equal">
+            <div class="group-sub" style="margin-bottom:6px;">Included members (uncheck to exclude from bill):</div>
+            ${members.map((m) => {
+              const mid = Number(m.user_id ?? m.id);
+              const mname = m.username || m.name || `User #${mid}`;
+              return `
+                <div class="member-row">
+                  <label class="member-check-label">
+                    <input type="checkbox" class="even-include-cb" data-uid="${mid}" checked />
+                    <span>${escapeHtml(mname)}</span>
+                  </label>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="mode-section hidden" data-section="uneven">
+            <div class="group-sub" style="margin-bottom:6px;">Shares per member (normalized to 10,000 bps / 100%):</div>
+            ${members.map((m) => {
+              const mid = Number(m.user_id ?? m.id);
+              const mname = m.username || m.name || `User #${mid}`;
+              return `
+                <div class="member-row">
+                  <span>${escapeHtml(mname)}</span>
+                  <input type="number" min="0" step="1" class="share-input uneven-share-input" data-uid="${mid}" value="1" />
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="mode-section hidden" data-section="claim">
+            <div class="group-sub" style="margin-bottom:6px;">Add items and prices (members can claim items after posting):</div>
+            <div class="claim-items-container" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <button type="button" class="small-btn add-claim-item-btn" style="margin-top:8px;">+ Add item</button>
+          </div>
+
+          <button type="button" class="submit-btn green confirm-add-expense-btn">Confirm and Add expense</button>
+        </div>
+      `;
+
+      const tabs = mount.querySelectorAll(".seg-tab");
+      const sections = mount.querySelectorAll(".mode-section");
+      const totalWrap = mount.querySelector("#exp-total-wrap");
+      const itemsContainer = mount.querySelector(".claim-items-container");
+
+      function renderClaimInputs() {
+        itemsContainer.innerHTML = items.map((it, i) => `
+          <div class="item-row-box">
+            <input type="text" class="input-control light item-name" placeholder="Item name" value="${escapeHtml(it.name)}" style="flex:2;" />
+            <input type="number" step="0.01" min="0.01" class="input-control light item-price" placeholder="Price ($)" value="${escapeHtml(it.price)}" style="flex:1;" />
+            ${items.length > 1 ? `<button type="button" class="small-btn remove-item-btn" data-idx="${i}">X</button>` : ""}
+          </div>
+        `).join("");
+
+        itemsContainer.querySelectorAll(".item-name").forEach((inp, i) => inp.addEventListener("input", () => { items[i].name = inp.value; }));
+        itemsContainer.querySelectorAll(".item-price").forEach((inp, i) => inp.addEventListener("input", () => { items[i].price = inp.value; }));
+        itemsContainer.querySelectorAll(".remove-item-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            items.splice(Number(btn.dataset.idx), 1);
+            renderClaimInputs();
+          });
+        });
+      }
+      renderClaimInputs();
+
+      mount.querySelector(".add-claim-item-btn").addEventListener("click", () => {
+        items.push({ name: "", price: "" });
+        renderClaimInputs();
+      });
+
+      tabs.forEach((t) => {
+        t.addEventListener("click", () => {
+          mode = t.dataset.mode;
+          tabs.forEach((x) => x.classList.toggle("active", x === t));
+          sections.forEach((s) => s.classList.toggle("hidden", s.dataset.section !== mode));
+          totalWrap.classList.toggle("hidden", mode === "claim");
+        });
+      });
+
+      mount.querySelector(".confirm-add-expense-btn").addEventListener("click", async () => {
+        hideBanner(appBanner);
+        const note = mount.querySelector(".exp-name-input").value.trim() || "Expense";
+        const btn = mount.querySelector(".confirm-add-expense-btn");
+        btn.disabled = true;
+
+        try {
+          if (mode === "equal") {
+            const amt = parseFloat(mount.querySelector(".exp-amount-input").value);
+            if (isNaN(amt) || amt <= 0) throw new Error("Enter a valid positive amount.");
+            const included = Array.from(mount.querySelectorAll(".even-include-cb"))
+              .filter((cb) => cb.checked)
+              .map((cb) => Number(cb.dataset.uid));
+            if (!included.length) throw new Error("Select at least one member to include.");
+
+            await apiFetch("/bills/equal", {
+              method: "POST",
+              body: JSON.stringify({
+                group_id: Number(groupId),
+                payer_id: uid,
+                total_cents: Math.round(amt * 100),
+                participant_user_ids: included,
+                note,
+              }),
+            });
+          } else if (mode === "uneven") {
+            const amt = parseFloat(mount.querySelector(".exp-amount-input").value);
+            if (isNaN(amt) || amt <= 0) throw new Error("Enter a valid positive amount.");
+            const rawShares = Array.from(mount.querySelectorAll(".uneven-share-input")).map((inp) => ({
+              user_id: Number(inp.dataset.uid),
+              weight: Math.max(0, parseFloat(inp.value) || 0),
+            }));
+            const weightSum = rawShares.reduce((a, b) => a + b.weight, 0);
+            if (weightSum <= 0) throw new Error("Enter positive shares for at least one member.");
+
+            let bpsSum = 0;
+            const shares = rawShares.map((s, idx) => {
+              let bps = idx === rawShares.length - 1
+                ? 10000 - bpsSum
+                : Math.round((s.weight / weightSum) * 10000);
+              bps = Math.max(0, Math.min(10000 - bpsSum, bps));
+              bpsSum += bps;
+              return { user_id: s.user_id, bps, share_bps: bps };
+            });
+
+            await apiFetch("/bills/percent", {
+              method: "POST",
+              body: JSON.stringify({
+                group_id: Number(groupId),
+                payer_id: uid,
+                total_cents: Math.round(amt * 100),
+                shares,
+                note,
+              }),
+            });
+          } else if (mode === "claim") {
+            const parsedItems = items
+              .map((it) => ({
+                name: it.name.trim() || "Item",
+                price_cents: Math.round((parseFloat(it.price) || 0) * 100),
+              }))
+              .filter((it) => it.price_cents > 0);
+            if (!parsedItems.length) throw new Error("Add at least one item with a valid price.");
+            const totalCents = parsedItems.reduce((a, b) => a + b.price_cents, 0);
+            const allMemberIds = members.map((m) => Number(m.user_id ?? m.id));
+
+            const created = await apiFetch("/bills/claim", {
+              method: "POST",
+              body: JSON.stringify({
+                group_id: Number(groupId),
+                payer_id: uid,
+                total_cents: totalCents,
+                items: parsedItems.map((it) => ({
+                  name: it.name,
+                  price_cents: it.price_cents,
+                  claimant_user_ids: allMemberIds,
+                })),
+                note,
+              }),
+            });
+
+            const newBillId = Number(created?.id ?? created?.bill_id ?? Date.now());
+            state.billClaims[newBillId] = {
+              items: parsedItems.map((it, idx) => ({
+                id: idx,
+                name: it.name,
+                price_cents: it.price_cents,
+                claimants: [],
+              })),
+            };
+            persistLocalStore();
+          }
+
+          await navigateTo(afterSubmitTarget);
+        } catch (err) {
+          showBanner(appBanner, err.message, "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    // ---------------- PAY PAGE ----------------
+    async function setupPayPage(groupId) {
+      let members = state.currentGroupDetail?.members || [];
+      if (!members.length && groupId) {
+        try {
+          const mRes = await apiFetch(`/groups/${groupId}/members`);
+          members = Array.isArray(mRes) ? mRes : (mRes?.members || []);
+        } catch (_) {}
+      }
+      const fromSel = document.getElementById("pay-from-select");
+      const toSel = document.getElementById("pay-to-select");
+      const myId = Number(state.user?.id);
+
+      const opts = members.map((m) => {
+        const id = Number(m.user_id ?? m.id);
+        return `<option value="${id}">${escapeHtml(m.username || m.name || `User #${id}`)}</option>`;
+      }).join("");
+
+      fromSel.innerHTML = opts || `<option value="${myId}">${escapeHtml(state.user?.username || "You")}</option>`;
+      toSel.innerHTML = opts;
+      if (members.some((m) => Number(m.user_id ?? m.id) === myId)) fromSel.value = String(myId);
+      const other = members.find((m) => Number(m.user_id ?? m.id) !== myId);
+      if (other) toSel.value = String(other.user_id ?? other.id);
+    }
+
+    document.getElementById("pay-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanner(appBanner);
+      const fromUserId = Number(document.getElementById("pay-from-select").value);
+      const toUserId = Number(document.getElementById("pay-to-select").value);
+      const amt = parseFloat(document.getElementById("pay-amount-input").value);
+      if (!fromUserId || !toUserId || fromUserId === toUserId) {
+        showBanner(appBanner, "Select two different members.", "error");
+        return;
+      }
+      if (isNaN(amt) || amt <= 0) {
+        showBanner(appBanner, "Enter a valid positive amount.", "error");
+        return;
+      }
+      try {
+        await apiFetch("/transfers", {
+          method: "POST",
+          body: JSON.stringify({
+            group_id: state.currentGroupId,
+            from_user_id: fromUserId,
+            to_user_id: toUserId,
+            amount_cents: Math.round(amt * 100),
+          }),
+        });
+        document.getElementById("pay-amount-input").value = "";
+        await navigateTo("groupDetails");
+      } catch (err) {
+        showBanner(appBanner, err.message, "error");
+      }
+    });
+
+    // ---------------- FRIENDS PAGE ----------------
+    document.getElementById("toggle-add-friend-btn").addEventListener("click", () => {
+      document.getElementById("add-friend-box").classList.toggle("hidden");
+    });
+
+    document.getElementById("toggle-remove-friend-btn").addEventListener("click", () => {
+      document.getElementById("remove-friend-box").classList.toggle("hidden");
+      refreshFriendSelects();
+    });
+
+    document.getElementById("toggle-record-payment-btn").addEventListener("click", () => {
+      document.getElementById("friend-payment-form").classList.toggle("hidden");
+      refreshFriendSelects();
+    });
+
+    document.getElementById("confirm-add-friend-btn").addEventListener("click", async () => {
+      hideBanner(appBanner);
+      const input = document.getElementById("friend-username-input");
+      const username = input.value.trim();
+      if (!username) return;
+
+      const myId = Number(state.user?.id);
+      const myUsername = String(state.user?.username || "").toLowerCase();
+      if (username.toLowerCase() === myUsername) {
+        showBanner(appBanner, "You cannot add yourself as a friend.", "error");
+        return;
+      }
+
+      try {
+        const found = await lookupUserByUsername(username);
+        if (!found) {
+          showBanner(appBanner, `No user found with username "${username}".`, "error");
+          return;
+        }
+        if (found.id === myId) {
+          showBanner(appBanner, "You cannot add yourself as a friend.", "error");
+          return;
+        }
+
+        const key = makePairKey(myId, found.id);
+        if (!state.social.pairs[key]) {
+          const aIsFirst = myId < found.id;
+          state.social.pairs[key] = {
+            a: aIsFirst ? { id: myId, username: state.user?.username || `User #${myId}` } : { id: found.id, username: found.username },
+            b: aIsFirst ? { id: found.id, username: found.username } : { id: myId, username: state.user?.username || `User #${myId}` },
+            a_owes_b_cents: 0,
+          };
+          persistLocalStore();
+        }
+
+        input.value = "";
+        document.getElementById("add-friend-box").classList.add("hidden");
+        showBanner(appBanner, `Added ${found.username} as a friend.`, "info");
+        renderFriendsPage();
+      } catch (err) {
+        showBanner(appBanner, `No user found with username "${username}". (${err.message})`, "error");
+      }
+    });
+
+    document.getElementById("confirm-remove-friend-btn").addEventListener("click", () => {
+      hideBanner(appBanner);
+      const sel = document.getElementById("remove-friend-select");
+      const pairKey = sel.value;
+      if (!pairKey || !state.social.pairs[pairKey]) return;
+      const removedName = getFriendsForCurrentUser().find((f) => f.pairKey === pairKey)?.username || "Friend";
+      delete state.social.pairs[pairKey];
+      persistLocalStore();
+      document.getElementById("remove-friend-box").classList.add("hidden");
+      showBanner(appBanner, `Removed ${removedName} from friends.`, "info");
+      renderFriendsPage();
+    });
+
+    function refreshFriendSelects() {
+      const friends = getFriendsForCurrentUser();
+      const optsByUsername = friends.map((f) => `<option value="${escapeHtml(f.username)}">${escapeHtml(f.username)}</option>`).join("");
+      const optsByPairKey = friends.map((f) => `<option value="${escapeHtml(f.pairKey)}">${escapeHtml(f.username)}</option>`).join("");
+
+      document.getElementById("friend-pay-target").innerHTML = optsByUsername || `<option value="">No friends added</option>`;
+      document.getElementById("charge-friend-select").innerHTML = optsByUsername || `<option value="">No friends added</option>`;
+      document.getElementById("remove-friend-select").innerHTML = optsByPairKey || `<option value="">No friends added</option>`;
+    }
+
+    document.getElementById("friend-payment-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanner(appBanner);
+      const target = document.getElementById("friend-pay-target").value;
+      const dir = document.getElementById("friend-pay-direction").value;
+      const amt = parseFloat(document.getElementById("friend-pay-amount").value);
+      if (!target || isNaN(amt) || amt <= 0) return;
+      const cents = Math.round(amt * 100);
+      const friend = getFriendsForCurrentUser().find((f) => f.username === target);
+      if (!friend) return;
+
+      // If I pay friend (to_friend), my POV balance increases by +cents (if I owed $10, net goes -1000 -> 0).
+      // If friend pays me (from_friend), my POV balance decreases by -cents (if friend owed $10, net goes +1000 -> 0).
+      const povDelta = dir === "to_friend" ? cents : -cents;
+      applyFriendBalanceDelta(friend.user_id, friend.username, povDelta);
+
+      if (friend.user_id) {
+        try {
+          await apiFetch("/transfers", {
+            method: "POST",
+            body: JSON.stringify({
+              group_id: null,
+              from_user_id: dir === "to_friend" ? Number(state.user?.id) : Number(friend.user_id),
+              to_user_id: dir === "to_friend" ? Number(friend.user_id) : Number(state.user?.id),
+              amount_cents: cents,
+            }),
+          });
+        } catch (_) {}
+      }
+
+      document.getElementById("friend-pay-amount").value = "";
+      document.getElementById("friend-payment-form").classList.add("hidden");
+      renderFriendsPage();
+    });
+
+    function renderFriendsPage() {
+      refreshFriendSelects();
+      const list = document.getElementById("friends-list");
+      const friends = getFriendsForCurrentUser();
+      if (!friends.length) {
+        list.innerHTML = `<div class="group-sub" style="text-align:center; padding:18px;">No friends yet. Tap "add friends" above.</div>`;
+        return;
+      }
+
+      list.innerHTML = friends.map((f) => {
+        const sharedGroups = state.groups.filter((g) => g.net_cents !== 0).map((g) => g.name);
+        const net = Number(f.net_cents || 0);
+        let status = "Settled";
+        if (net < 0) {
+          status = `You owe <span class="amt-neg">${formatMoney(Math.abs(net))}</span>${sharedGroups.length ? ` (active groups: ${escapeHtml(sharedGroups.join(", "))})` : ""}`;
+        } else if (net > 0) {
+          status = `Owes you <span class="amt-pos">${formatMoney(net)}</span>`;
+        }
+        return `
+          <div class="group-item-card" style="cursor:default;">
+            <div class="group-avatar">${escapeHtml(initials(f.username))}</div>
+            <div class="group-meta">
+              <div class="group-name">${escapeHtml(f.username)}</div>
+              <div class="group-sub">${status}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ---------------- SHORTCUT ADD EXPENSE PAGE ----------------
+    async function setupShortcutExpenseTab() {
+      const tabGroup = document.getElementById("shortcut-tab-group");
+      const tabFriend = document.getElementById("shortcut-tab-friend");
+      const panelGroup = document.getElementById("shortcut-group-panel");
+      const panelFriend = document.getElementById("shortcut-friend-panel");
+      const groupSelect = document.getElementById("shortcut-group-select");
+
+      refreshFriendSelects();
+
+      if (!state.groups.length && state.user?.id) {
+        try {
+          const res = await apiFetch(`/users/${state.user.id}/groups`);
+          const arr = Array.isArray(res) ? res : (res?.groups || []);
+          state.groups = arr.map((g) => ({ id: Number(g.id ?? g.group_id), name: g.name || `Group #${g.id}`, net_cents: 0 }));
+        } catch (_) {}
+      }
+
+      groupSelect.innerHTML = state.groups.length
+        ? state.groups.map((g) => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join("")
+        : `<option value="">No groups available</option>`;
+
+      async function reloadGroupBuilder() {
+        if (!groupSelect.value) {
+          document.getElementById("shortcut-group-builder-mount").innerHTML = `<div class="group-sub">Create a group first to add a group expense.</div>`;
+          return;
+        }
+        await renderExpenseBuilderInto("shortcut-group-builder-mount", Number(groupSelect.value), "groups");
+      }
+
+      groupSelect.onchange = reloadGroupBuilder;
+      await reloadGroupBuilder();
+
+      tabGroup.onclick = () => {
+        tabGroup.classList.add("active");
+        tabFriend.classList.remove("active");
+        panelGroup.classList.remove("hidden");
+        panelFriend.classList.add("hidden");
+      };
+
+      tabFriend.onclick = () => {
+        tabFriend.classList.add("active");
+        tabGroup.classList.remove("active");
+        panelFriend.classList.remove("hidden");
+        panelGroup.classList.add("hidden");
+      };
+    }
+
+    document.getElementById("shortcut-friend-panel").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanner(appBanner);
+      const friendName = document.getElementById("charge-friend-select").value;
+      const note = document.getElementById("charge-friend-name").value.trim() || "Direct charge";
+      const amt = parseFloat(document.getElementById("charge-friend-amount").value);
+      if (!friendName || isNaN(amt) || amt <= 0) {
+        showBanner(appBanner, "Select a friend and enter a positive amount.", "error");
+        return;
+      }
+      const cents = Math.round(amt * 100);
+      const friend = getFriendsForCurrentUser().find((f) => f.username === friendName);
+      if (friend) {
+        applyFriendBalanceDelta(friend.user_id, friend.username, cents);
+      }
+      state.directExpenses.push({ friend: friendName, note, amount_cents: cents, created_at: Date.now() });
+      persistLocalStore();
+
+      if (friend?.user_id) {
+        try {
+          await apiFetch("/bills/equal", {
+            method: "POST",
+            body: JSON.stringify({
+              group_id: null,
+              payer_id: Number(state.user?.id),
+              total_cents: cents,
+              participant_user_ids: [Number(friend.user_id)],
+              note,
+            }),
+          });
+        } catch (_) {}
+      }
+
+      document.getElementById("charge-friend-amount").value = "";
+      document.getElementById("charge-friend-name").value = "";
+      showBanner(appBanner, `Charged ${friendName} ${formatMoney(cents)}.`, "info");
+      await navigateTo("friends");
+    });
+
+    // ---------------- PROFILE PAGE ----------------
+    function renderProfilePage() {
+      const uname = state.user?.username || "User";
+      document.getElementById("profile-username-label").textContent = uname;
+      document.getElementById("profile-pic-url-input").value = state.profilePic || "";
+      const avatarBox = document.getElementById("profile-avatar-preview");
+      avatarBox.innerHTML = state.profilePic
+        ? `<img src="${escapeHtml(state.profilePic)}" alt="${escapeHtml(uname)}" />`
+        : escapeHtml(initials(uname));
+      document.getElementById("report-bug-message").classList.add("hidden");
+      document.getElementById("delete-account-confirm").classList.add("hidden");
+    }
+
+    document.getElementById("profile-pic-box").addEventListener("click", () => {
+      document.getElementById("profile-pic-editor").classList.toggle("hidden");
+    });
+
+    document.getElementById("save-profile-pic-btn").addEventListener("click", async () => {
+      const url = document.getElementById("profile-pic-url-input").value.trim();
+      state.profilePic = url;
+      persistLocalStore();
+      if (state.user?.id) {
+        try {
+          await apiFetch(`/users/${state.user.id}/profile`, {
+            method: "PATCH",
+            body: JSON.stringify({ photo_url: url }),
+          });
+        } catch (_) {}
+      }
+      renderProfilePage();
+      showBanner(appBanner, "Profile picture updated.", "info");
+    });
+
+    document.getElementById("report-bug-btn").addEventListener("click", () => {
+      document.getElementById("report-bug-message").classList.remove("hidden");
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      try { await apiFetch("/auth/logout", { method: "POST" }); } catch (_) {}
+      logoutLocal("Signed out.");
+    });
+
+    document.getElementById("delete-account-btn").addEventListener("click", () => {
+      document.getElementById("delete-account-confirm").classList.remove("hidden");
+    });
+
+    document.getElementById("cancel-delete-account-btn").addEventListener("click", () => {
+      document.getElementById("delete-account-confirm").classList.add("hidden");
+    });
+
+    document.getElementById("confirm-delete-account-btn").addEventListener("click", async () => {
+      hideBanner(appBanner);
+      const hasGroups = state.groups.length > 0;
+      const hasUnsettledGroup = state.groups.some((g) => Number(g.net_cents || 0) !== 0);
+      const hasUnsettledFriend = getFriendsForCurrentUser().some((f) => Number(f.net_cents || 0) !== 0);
+
+      if (hasGroups || hasUnsettledGroup || hasUnsettledFriend) {
+        showBanner(appBanner, "Settle all your charges and leave all the groups to delete your account", "error");
+        return;
+      }
+
+      try {
+        await apiFetch(`/users/${state.user.id}`, { method: "DELETE" });
+        logoutLocal("Account deleted.");
+      } catch (err) {
+        showBanner(appBanner, err.message || "Settle all your charges and leave all the groups to delete your account", "error");
+      }
+    });
+
+    // ---------------- INIT ----------------
+    if (state.token && state.user) {
+      authScreen.classList.add("hidden");
+      appShell.classList.remove("hidden");
+      navigateTo("groups");
+    } else {
+      switchAuthMode("login");
+    }
   </script>
 </body>
 </html>
