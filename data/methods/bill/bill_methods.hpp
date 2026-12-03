@@ -83,6 +83,10 @@ std::optional<int64_t> createClaimBill(sqlite3* db,
 
 // Mutations & lookups
 bool updateBillNote(sqlite3* db, int64_t bill_id, const std::string& new_note);
+bool updateBillItemClaims(sqlite3* db,
+                          int64_t bill_id,
+                          int64_t user_id,
+                          const std::vector<int64_t>& claimed_item_ids);
 bool deleteBill(sqlite3* db, int64_t bill_id);
 bool billExists(sqlite3* db, int64_t bill_id);
 

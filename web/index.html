@@ -1148,7 +1148,6 @@
     const GROUP_META_KEY = "split_group_meta";
     const SOCIAL_GRAPH_KEY = "split_shared_social_v1";
     const DIRECT_EXPENSES_KEY = "split_direct_expenses";
-    const CLAIM_MAP_KEY = "split_bill_claims";
     const PROFILE_PIC_KEY = "split_profile_pic";
 
     function loadSocialGraph() {
@@ -1173,7 +1172,6 @@
       groupMeta: JSON.parse(localStorage.getItem(GROUP_META_KEY) || "{}"),
       social: loadSocialGraph(),
       directExpenses: JSON.parse(localStorage.getItem(DIRECT_EXPENSES_KEY) || "[]"),
-      billClaims: JSON.parse(localStorage.getItem(CLAIM_MAP_KEY) || "{}"),
       profilePic: localStorage.getItem(PROFILE_PIC_KEY) || "",
       currentGroupId: null,
       currentGroupDetail: null,
@@ -1202,23 +1200,35 @@
       return result;
     }
 
-    function applyFriendBalanceDelta(peerId, peerUsername, deltaFromMyPovCents) {
+    async function syncFriendsFromServer() {
       const myId = Number(state.user?.id);
-      const otherId = Number(peerId);
-      if (!myId || !otherId || myId === otherId) return;
-      const key = makePairKey(myId, otherId);
-      if (!state.social.pairs[key]) {
-        const aIsFirst = myId < otherId;
+      if (!myId || !state.token) return;
+
+      const res = await apiFetch("/friends");
+      const list = Array.isArray(res) ? res : (res?.friends || []);
+
+      for (const [key, edge] of Object.entries(state.social.pairs || {})) {
+        if (Number(edge.a?.id) === myId || Number(edge.b?.id) === myId) {
+          delete state.social.pairs[key];
+        }
+      }
+
+      for (const f of list) {
+        const friendId = Number(f.user_id ?? f.id);
+        if (!friendId || friendId === myId) continue;
+        const key = makePairKey(myId, friendId);
+        const aIsFirst = myId < friendId;
+        const netCents = Number(f.net_cents || 0);
         state.social.pairs[key] = {
-          a: aIsFirst ? { id: myId, username: state.user?.username || `User #${myId}` } : { id: otherId, username: peerUsername },
-          b: aIsFirst ? { id: otherId, username: peerUsername } : { id: myId, username: state.user?.username || `User #${myId}` },
-          a_owes_b_cents: 0,
+          a: aIsFirst
+            ? { id: myId, username: state.user?.username || `User #${myId}` }
+            : { id: friendId, username: f.username },
+          b: aIsFirst
+            ? { id: friendId, username: f.username }
+            : { id: myId, username: state.user?.username || `User #${myId}` },
+          a_owes_b_cents: aIsFirst ? -netCents : netCents,
         };
       }
-      const edge = state.social.pairs[key];
-      const iAmA = Number(edge.a.id) === myId;
-      const aOwesDelta = iAmA ? -Number(deltaFromMyPovCents) : Number(deltaFromMyPovCents);
-      edge.a_owes_b_cents = Number(edge.a_owes_b_cents || 0) + aOwesDelta;
       persistLocalStore();
     }
 
@@ -1273,7 +1283,6 @@
       localStorage.setItem(GROUP_META_KEY, JSON.stringify(state.groupMeta));
       localStorage.setItem(SOCIAL_GRAPH_KEY, JSON.stringify(state.social));
       localStorage.setItem(DIRECT_EXPENSES_KEY, JSON.stringify(state.directExpenses));
-      localStorage.setItem(CLAIM_MAP_KEY, JSON.stringify(state.billClaims));
       localStorage.setItem(PROFILE_PIC_KEY, state.profilePic);
     }
 
@@ -1307,6 +1316,7 @@
     function logoutLocal(message = "") {
       state.token = "";
       state.user = null;
+      state.groups = [];
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
       appShell.classList.add("hidden");
@@ -1387,6 +1397,15 @@
         state.token = data.token || "";
         let userId = Number(data.user?.id ?? data.user_id ?? data.id ?? 0);
         let username = data.user?.username || data.username || "";
+        let email = data.user?.email || data.email || "";
+
+        if (userId && !username) {
+          try {
+            const profile = await apiFetch(`/users/${userId}`);
+            username = profile?.username || username;
+            email = profile?.email || email;
+          } catch (_) {}
+        }
         if (!userId || !username) {
           try {
             const lookedUp = await lookupUserByUsername(login);
@@ -1396,10 +1415,11 @@
             }
           } catch (_) {}
         }
+
         state.user = {
           id: userId,
           username: username || login,
-          email: data.user?.email || data.email || "",
+          email,
         };
         localStorage.setItem(TOKEN_KEY, state.token);
         localStorage.setItem(USER_KEY, JSON.stringify(state.user));
@@ -1500,7 +1520,7 @@
         setNavActive("friends");
         showView("friends");
         renderHeader({ title: "Friends" });
-        renderFriendsPage();
+        await renderFriendsPage();
       } else if (target === "add-expense") {
         setNavActive("add-expense");
         showView("addExpenseTab");
@@ -1533,7 +1553,10 @@
       const uid = Number(state.user?.id);
       let groups = [];
       try {
-        const res = await apiFetch(`/users/${uid}/groups`);
+        const [res] = await Promise.all([
+          apiFetch(`/users/${uid}/groups`),
+          syncFriendsFromServer().catch(() => {}),
+        ]);
         groups = Array.isArray(res) ? res : (res?.groups || []);
       } catch (err) {
         showBanner(appBanner, err.message, "error");
@@ -1557,7 +1580,10 @@
       );
 
       state.groups = enriched;
-      const totalCents = enriched.reduce((sum, g) => sum + g.net_cents, 0);
+      const groupTotalCents = enriched.reduce((sum, g) => sum + g.net_cents, 0);
+      const directTotalCents = getFriendsForCurrentUser().reduce((sum, f) => sum + Number(f.net_cents || 0), 0);
+      const totalCents = groupTotalCents + directTotalCents;
+
       document.getElementById("total-balance-value").textContent = formatMoney(Math.abs(totalCents));
       document.getElementById("total-balance-pill").textContent =
         totalCents > 0 ? "You are owed" : totalCents < 0 ? "You owe" : "Settled";
@@ -1605,6 +1631,10 @@
       const myId = Number(state.user?.id);
       const peerMap = new Map();
 
+      try {
+        await syncFriendsFromServer();
+      } catch (_) {}
+
       for (const g of state.groups) {
         let members = [];
         try {
@@ -1633,9 +1663,9 @@
       for (const f of getFriendsForCurrentUser()) {
         const net = Number(f.net_cents || 0);
         if (net !== 0) {
-          const key = `friend_${f.user_id}`;
-          if (!peerMap.has(key)) peerMap.set(key, { name: f.username, netCents: 0, groups: new Set() });
-          const entry = peerMap.get(key);
+          const peerId = Number(f.user_id);
+          if (!peerMap.has(peerId)) peerMap.set(peerId, { name: f.username, netCents: 0, groups: new Set() });
+          const entry = peerMap.get(peerId);
           entry.netCents += net;
           entry.groups.add("Direct (no group)");
         }
@@ -1657,7 +1687,7 @@
             <div class="expense-square">
               <div>
                 <div class="expense-name">${escapeHtml(r.name)}</div>
-                <div class="expense-payer">Groups: ${escapeHtml(groupsStr)}</div>
+                <div class="expense-payer">Scope: ${escapeHtml(groupsStr)}</div>
               </div>
               <div class="expense-amt">${amtHtml}</div>
             </div>
@@ -1729,15 +1759,12 @@
     });
 
     function computeUserExpenseImpact(uid, bill, details) {
-      const bid = Number(bill.id ?? bill.bill_id);
       const payerId = Number(bill.payer_id ?? details?.bill?.payer_id ?? 0);
       const totalCents = Number(bill.total_cents ?? details?.bill?.total_cents ?? 0);
       const modeStr = String(bill.split_mode ?? details?.bill?.split_mode ?? "").toLowerCase();
       const charges = Array.isArray(details?.charges) ? details.charges : [];
       const shares = Array.isArray(details?.shares) ? details.shares : [];
-      const items = Array.isArray(details?.items) && details.items.length
-        ? details.items
-        : (state.billClaims[bid]?.items || []);
+      const items = Array.isArray(details?.items) ? details.items : [];
 
       // 1. Explicit charges from backend
       if (charges.length) {
@@ -1783,15 +1810,13 @@
         return { excluded: false, deltaCents: -myOwedCents, roleNote: "You owe" };
       }
 
-      // 3. Itemized claim bills
+      // 3. Itemized claim bills (when charges are empty because no other member has claimed yet)
       if (items.length || modeStr === "claim") {
         let myItemOwedCents = 0;
         let claimedAny = false;
         for (const it of items) {
           const claimants = Array.isArray(it.claimant_user_ids)
             ? it.claimant_user_ids.map(Number)
-            : Array.isArray(it.claimants)
-            ? it.claimants.map(Number)
             : [];
           if (claimants.includes(uid)) {
             claimedAny = true;
@@ -1799,12 +1824,15 @@
             myItemOwedCents += Math.round(Number(it.price_cents || 0) / splitCnt);
           }
         }
+        if (payerId === uid) {
+          return {
+            excluded: false,
+            deltaCents: 0,
+            roleNote: claimedAny ? "You paid (tap to edit claims)" : "You paid (unclaimed)",
+          };
+        }
         if (!claimedAny) {
           return { excluded: true, deltaCents: 0, roleNote: "No items claimed" };
-        }
-        if (payerId === uid) {
-          const recv = Math.max(0, totalCents - myItemOwedCents);
-          return { excluded: false, deltaCents: recv, roleNote: "You will receive" };
         }
         return { excluded: false, deltaCents: -myItemOwedCents, roleNote: "You owe" };
       }
@@ -1827,7 +1855,6 @@
         return { excluded: false, deltaCents: -share, roleNote: "You owe" };
       }
 
-      // If no participant/share/claim metadata ties user to this bill and user is not payer, mark excluded
       if (payerId !== uid) {
         return { excluded: true, deltaCents: 0, roleNote: "Not included" };
       }
@@ -1888,7 +1915,7 @@
           const label = bill.note || bill.title || `Expense #${bid}`;
           const totalCents = Number(bill.total_cents ?? details?.bill?.total_cents ?? 0);
           const modeStr = String(bill.split_mode ?? details?.bill?.split_mode ?? "").toLowerCase();
-          const hasItems = (details?.items && details.items.length > 0) || modeStr === "claim" || Boolean(state.billClaims[bid]);
+          const hasItems = (details?.items && details.items.length > 0) || modeStr === "claim";
 
           const impact = computeUserExpenseImpact(uid, bill, details);
           let amtDisplay = `<span class="amt-excluded">excluded</span>`;
@@ -1911,10 +1938,17 @@
         .join("");
 
       expList.querySelectorAll(".expense-square.clickable").forEach((el) => {
-        el.addEventListener("click", () => {
+        el.addEventListener("click", async () => {
           const bid = Number(el.dataset.billId);
+          let freshDetails = null;
+          try {
+            freshDetails = await apiFetch(`/bills/${bid}`);
+          } catch (err) {
+            showBanner(appBanner, err.message, "error");
+            return;
+          }
           const found = detailedBills.find((x) => Number(x.bill.id ?? x.bill.bill_id) === bid);
-          openClaimPicker(bid, found?.bill, found?.details);
+          openClaimPicker(bid, freshDetails?.bill || found?.bill, freshDetails);
         });
       });
     }
@@ -1922,15 +1956,22 @@
     function openClaimPicker(billId, bill, details) {
       const panel = document.getElementById("claim-picker-panel");
       const uid = Number(state.user?.id);
-      const localRecord = state.billClaims[billId];
+      const members = state.currentGroupDetail?.members || [];
+      const memberNameById = new Map(
+        members.map((m) => [Number(m.user_id ?? m.id), m.username || m.name || `User #${m.user_id ?? m.id}`])
+      );
+      if (state.user?.id) {
+        memberNameById.set(uid, state.user.username || `User #${uid}`);
+      }
+
       const items = (details?.items && details.items.length)
-        ? details.items.map((it, idx) => ({
-            id: it.id ?? idx,
-            name: it.name || `Item #${idx + 1}`,
+        ? details.items.map((it) => ({
+            id: Number(it.id),
+            name: it.name || "Item",
             price_cents: Number(it.price_cents || 0),
             claimants: Array.isArray(it.claimant_user_ids) ? it.claimant_user_ids.map(Number) : [],
           }))
-        : (localRecord?.items || []);
+        : [];
 
       if (!items.length) {
         panel.classList.remove("hidden");
@@ -1946,17 +1987,23 @@
         </div>
         <div class="group-sub">Each item's price is divided evenly among everyone who claims it.</div>
         <div id="claim-items-rows">
-          ${items.map((it, idx) => {
+          ${items.map((it) => {
             const checked = it.claimants.includes(uid);
             const splitCount = Math.max(1, it.claimants.length);
             const perPerson = Math.round(it.price_cents / splitCount);
+            const claimantNames = it.claimants.length
+              ? it.claimants.map((cid) => memberNameById.get(cid) || `User #${cid}`).join(", ")
+              : "Unclaimed";
             return `
               <div class="member-row">
                 <label class="member-check-label">
-                  <input type="checkbox" class="claim-item-cb" data-idx="${idx}" ${checked ? "checked" : ""} />
-                  <span>${escapeHtml(it.name)} (${formatMoney(it.price_cents)})</span>
+                  <input type="checkbox" class="claim-item-cb" data-item-id="${it.id}" ${checked ? "checked" : ""} />
+                  <div>
+                    <div>${escapeHtml(it.name)} (${formatMoney(it.price_cents)})</div>
+                    <div class="group-sub" style="font-size:12px;">Claimed by: ${escapeHtml(claimantNames)}</div>
+                  </div>
                 </label>
-                <span class="group-sub">Split ${splitCount}x (${formatMoney(perPerson)})</span>
+                <span class="group-sub">${it.claimants.length ? `Split ${splitCount}x (${formatMoney(perPerson)})` : "$0.00"}</span>
               </div>
             `;
           }).join("")}
@@ -1966,34 +2013,32 @@
 
       document.getElementById("close-claim-picker").addEventListener("click", () => panel.classList.add("hidden"));
       document.getElementById("save-claims-btn").addEventListener("click", async () => {
-        const cbs = Array.from(panel.querySelectorAll(".claim-item-cb"));
-        const updatedItems = items.map((it, idx) => {
-          const set = new Set(it.claimants);
-          if (cbs[idx]?.checked) set.add(uid);
-          else set.delete(uid);
-          return { ...it, claimants: Array.from(set) };
-        });
+        hideBanner(appBanner);
+        const saveBtn = document.getElementById("save-claims-btn");
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving...";
 
-        state.billClaims[billId] = { items: updatedItems };
-        persistLocalStore();
+        const claimedItemIds = Array.from(panel.querySelectorAll(".claim-item-cb"))
+          .filter((cb) => cb.checked)
+          .map((cb) => Number(cb.dataset.itemId));
 
         try {
           await apiFetch(`/bills/${billId}/claims`, {
             method: "POST",
             body: JSON.stringify({
-              user_id: uid,
-              items: updatedItems.map((it) => ({
-                item_id: it.id,
-                name: it.name,
-                claimant_user_ids: it.claimants,
-              })),
+              claimed_item_ids: claimedItemIds,
             }),
           });
-        } catch (_) {}
 
-        panel.classList.add("hidden");
-        showBanner(appBanner, "Updated claimed items.", "info");
-        await loadGroupDetails(state.currentGroupId);
+          panel.classList.add("hidden");
+          showBanner(appBanner, "Updated claimed items.", "info");
+          await loadGroupDetails(state.currentGroupId);
+        } catch (err) {
+          showBanner(appBanner, err.message, "error");
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Save my claimed items";
+        }
       });
     }
 
@@ -2144,7 +2189,7 @@
 
       const uid = Number(state.user?.id);
       let mode = "equal";
-      let items = [{ name: "", price: "" }];
+      let items = [{ name: "", price: "", claimedByMe: false }];
 
       mount.innerHTML = `
         <div class="card-panel">
@@ -2202,7 +2247,7 @@
           </div>
 
           <div class="mode-section hidden" data-section="claim">
-            <div class="group-sub" style="margin-bottom:6px;">Add items and prices (members can claim items after posting):</div>
+            <div class="group-sub" style="margin-bottom:6px;">Add items and prices (check "Mine" if you claim it now, or members can claim later):</div>
             <div class="claim-items-container" style="display:flex; flex-direction:column; gap:8px;"></div>
             <button type="button" class="small-btn add-claim-item-btn" style="margin-top:8px;">+ Add item</button>
           </div>
@@ -2223,12 +2268,17 @@
           <div class="item-row-box">
             <input type="text" class="input-control light item-name" placeholder="Item name" value="${escapeHtml(it.name)}" style="flex:2;" />
             <input type="number" step="0.01" min="0.01" class="input-control light item-price" placeholder="Price ($)" value="${escapeHtml(it.price)}" style="flex:1;" />
+            <label class="member-check-label" style="font-size:13px; white-space:nowrap;">
+              <input type="checkbox" class="item-mine-cb" ${it.claimedByMe ? "checked" : ""} />
+              <span>Mine</span>
+            </label>
             ${items.length > 1 ? `<button type="button" class="small-btn remove-item-btn" data-idx="${i}">X</button>` : ""}
           </div>
         `).join("");
 
         itemsContainer.querySelectorAll(".item-name").forEach((inp, i) => inp.addEventListener("input", () => { items[i].name = inp.value; }));
         itemsContainer.querySelectorAll(".item-price").forEach((inp, i) => inp.addEventListener("input", () => { items[i].price = inp.value; }));
+        itemsContainer.querySelectorAll(".item-mine-cb").forEach((cb, i) => cb.addEventListener("change", () => { items[i].claimedByMe = cb.checked; }));
         itemsContainer.querySelectorAll(".remove-item-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             items.splice(Number(btn.dataset.idx), 1);
@@ -2239,7 +2289,7 @@
       renderClaimInputs();
 
       mount.querySelector(".add-claim-item-btn").addEventListener("click", () => {
-        items.push({ name: "", price: "" });
+        items.push({ name: "", price: "", claimedByMe: false });
         renderClaimInputs();
       });
 
@@ -2315,37 +2365,22 @@
               .map((it) => ({
                 name: it.name.trim() || "Item",
                 price_cents: Math.round((parseFloat(it.price) || 0) * 100),
+                claimant_user_ids: it.claimedByMe ? [uid] : [],
               }))
               .filter((it) => it.price_cents > 0);
             if (!parsedItems.length) throw new Error("Add at least one item with a valid price.");
             const totalCents = parsedItems.reduce((a, b) => a + b.price_cents, 0);
-            const allMemberIds = members.map((m) => Number(m.user_id ?? m.id));
 
-            const created = await apiFetch("/bills/claim", {
+            await apiFetch("/bills/claim", {
               method: "POST",
               body: JSON.stringify({
                 group_id: Number(groupId),
                 payer_id: uid,
                 total_cents: totalCents,
-                items: parsedItems.map((it) => ({
-                  name: it.name,
-                  price_cents: it.price_cents,
-                  claimant_user_ids: allMemberIds,
-                })),
+                items: parsedItems,
                 note,
               }),
             });
-
-            const newBillId = Number(created?.id ?? created?.bill_id ?? Date.now());
-            state.billClaims[newBillId] = {
-              items: parsedItems.map((it, idx) => ({
-                id: idx,
-                name: it.name,
-                price_cents: it.price_cents,
-                claimants: [],
-              })),
-            };
-            persistLocalStore();
           }
 
           await navigateTo(afterSubmitTarget);
@@ -2441,42 +2476,34 @@
         return;
       }
 
+      let found = null;
       try {
-        const found = await lookupUserByUsername(username);
-        if (!found) {
-          showBanner(appBanner, `No user found with username "${username}".`, "error");
-          return;
-        }
-        if (found.id === myId) {
-          showBanner(appBanner, "You cannot add yourself as a friend.", "error");
-          return;
-        }
-
-        const key = makePairKey(myId, found.id);
-        if (!state.social.pairs[key]) {
-          const aIsFirst = myId < found.id;
-          state.social.pairs[key] = {
-            a: aIsFirst ? { id: myId, username: state.user?.username || `User #${myId}` } : { id: found.id, username: found.username },
-            b: aIsFirst ? { id: found.id, username: found.username } : { id: myId, username: state.user?.username || `User #${myId}` },
-            a_owes_b_cents: 0,
-          };
-          persistLocalStore();
-        }
-
-        // Best-effort backend persistence if a /friends endpoint exists in split_server
-        try {
-          await apiFetch("/friends", {
-            method: "POST",
-            body: JSON.stringify({ friend_user_id: found.id, username: found.username }),
-          });
-        } catch (_) {}
-
-        input.value = "";
-        document.getElementById("add-friend-box").classList.add("hidden");
-        showBanner(appBanner, `Added ${found.username} as a friend.`, "info");
-        renderFriendsPage();
+        found = await lookupUserByUsername(username);
       } catch (err) {
         showBanner(appBanner, `No user found with username "${username}". (${err.message})`, "error");
+        return;
+      }
+
+      if (!found) {
+        showBanner(appBanner, `No user found with username "${username}".`, "error");
+        return;
+      }
+      if (found.id === myId) {
+        showBanner(appBanner, "You cannot add yourself as a friend.", "error");
+        return;
+      }
+
+      try {
+        await apiFetch("/friends", {
+          method: "POST",
+          body: JSON.stringify({ friend_user_id: found.id }),
+        });
+        input.value = "";
+        document.getElementById("add-friend-box").classList.add("hidden");
+        await renderFriendsPage();
+        showBanner(appBanner, `Added ${found.username} as a friend.`, "info");
+      } catch (err) {
+        showBanner(appBanner, err.message, "error");
       }
     });
 
@@ -2486,18 +2513,16 @@
       const pairKey = sel.value;
       if (!pairKey || !state.social.pairs[pairKey]) return;
       const removed = getFriendsForCurrentUser().find((f) => f.pairKey === pairKey);
-      delete state.social.pairs[pairKey];
-      persistLocalStore();
+      if (!removed?.user_id) return;
 
-      if (removed?.user_id) {
-        try {
-          await apiFetch(`/friends/${removed.user_id}`, { method: "DELETE" });
-        } catch (_) {}
+      try {
+        await apiFetch(`/friends/${removed.user_id}`, { method: "DELETE" });
+        document.getElementById("remove-friend-box").classList.add("hidden");
+        await renderFriendsPage();
+        showBanner(appBanner, `Removed ${removed.username} from friends.`, "info");
+      } catch (err) {
+        showBanner(appBanner, err.message, "error");
       }
-
-      document.getElementById("remove-friend-box").classList.add("hidden");
-      showBanner(appBanner, `Removed ${removed?.username || "Friend"} from friends.`, "info");
-      renderFriendsPage();
     });
 
     function refreshFriendSelects() {
@@ -2519,31 +2544,34 @@
       if (!target || isNaN(amt) || amt <= 0) return;
       const cents = Math.round(amt * 100);
       const friend = getFriendsForCurrentUser().find((f) => f.username === target);
-      if (!friend) return;
+      if (!friend?.user_id) return;
 
-      const povDelta = dir === "to_friend" ? cents : -cents;
-      applyFriendBalanceDelta(friend.user_id, friend.username, povDelta);
-
-      if (friend.user_id) {
-        try {
-          await apiFetch("/transfers", {
-            method: "POST",
-            body: JSON.stringify({
-              group_id: null,
-              from_user_id: dir === "to_friend" ? Number(state.user?.id) : Number(friend.user_id),
-              to_user_id: dir === "to_friend" ? Number(friend.user_id) : Number(state.user?.id),
-              amount_cents: cents,
-            }),
-          });
-        } catch (_) {}
+      try {
+        await apiFetch("/transfers", {
+          method: "POST",
+          body: JSON.stringify({
+            group_id: null,
+            from_user_id: dir === "to_friend" ? Number(state.user?.id) : Number(friend.user_id),
+            to_user_id: dir === "to_friend" ? Number(friend.user_id) : Number(state.user?.id),
+            amount_cents: cents,
+          }),
+        });
+        document.getElementById("friend-pay-amount").value = "";
+        document.getElementById("friend-payment-form").classList.add("hidden");
+        await renderFriendsPage();
+        showBanner(appBanner, "Payment recorded.", "info");
+      } catch (err) {
+        showBanner(appBanner, err.message, "error");
       }
-
-      document.getElementById("friend-pay-amount").value = "";
-      document.getElementById("friend-payment-form").classList.add("hidden");
-      renderFriendsPage();
     });
 
-    function renderFriendsPage() {
+    async function renderFriendsPage() {
+      try {
+        await syncFriendsFromServer();
+      } catch (err) {
+        showBanner(appBanner, err.message, "error");
+      }
+
       refreshFriendSelects();
       const list = document.getElementById("friends-list");
       const friends = getFriendsForCurrentUser();
@@ -2581,6 +2609,9 @@
       const panelFriend = document.getElementById("shortcut-friend-panel");
       const groupSelect = document.getElementById("shortcut-group-select");
 
+      try {
+        await syncFriendsFromServer();
+      } catch (_) {}
       refreshFriendSelects();
 
       if (!state.groups.length && state.user?.id) {
@@ -2633,31 +2664,32 @@
       }
       const cents = Math.round(amt * 100);
       const friend = getFriendsForCurrentUser().find((f) => f.username === friendName);
-      if (friend) {
-        applyFriendBalanceDelta(friend.user_id, friend.username, cents);
-      }
-      state.directExpenses.push({ friend: friendName, note, amount_cents: cents, created_at: Date.now() });
-      persistLocalStore();
-
-      if (friend?.user_id) {
-        try {
-          await apiFetch("/bills/equal", {
-            method: "POST",
-            body: JSON.stringify({
-              group_id: null,
-              payer_id: Number(state.user?.id),
-              total_cents: cents,
-              participant_user_ids: [Number(friend.user_id)],
-              note,
-            }),
-          });
-        } catch (_) {}
+      if (!friend?.user_id) {
+        showBanner(appBanner, "Selected friend not found.", "error");
+        return;
       }
 
-      document.getElementById("charge-friend-amount").value = "";
-      document.getElementById("charge-friend-name").value = "";
-      showBanner(appBanner, `Charged ${friendName} ${formatMoney(cents)}.`, "info");
-      await navigateTo("friends");
+      try {
+        await apiFetch("/bills/equal", {
+          method: "POST",
+          body: JSON.stringify({
+            group_id: null,
+            payer_id: Number(state.user?.id),
+            total_cents: cents,
+            participant_user_ids: [Number(friend.user_id)],
+            note,
+          }),
+        });
+        state.directExpenses.push({ friend: friendName, note, amount_cents: cents, created_at: Date.now() });
+        persistLocalStore();
+
+        document.getElementById("charge-friend-amount").value = "";
+        document.getElementById("charge-friend-name").value = "";
+        await navigateTo("friends");
+        showBanner(appBanner, `Charged ${friendName} ${formatMoney(cents)}.`, "info");
+      } catch (err) {
+        showBanner(appBanner, err.message, "error");
+      }
     });
 
     // ---------------- PROFILE PAGE ----------------
@@ -2712,6 +2744,9 @@
 
     document.getElementById("confirm-delete-account-btn").addEventListener("click", async () => {
       hideBanner(appBanner);
+      try {
+        await syncFriendsFromServer();
+      } catch (_) {}
       const hasGroups = state.groups.length > 0;
       const hasUnsettledGroup = state.groups.some((g) => Number(g.net_cents || 0) !== 0);
       const hasUnsettledFriend = getFriendsForCurrentUser().some((f) => Number(f.net_cents || 0) !== 0);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "data/methods/bill/bill_methods.hpp"
+#include "data/methods/friend/friend_methods.hpp"
 #include "data/methods/group/group_methods.hpp"
 #include "data/methods/ledger/ledger_methods.hpp"
 #include "data/methods/user/user_methods.hpp"
@@ -47,7 +48,6 @@ class SplitService {
 public:
     explicit SplitService(sqlite3* db);
 
-
     // Auth & Authorization
     ServiceResult<AuthSession> registerWithPassword(const std::string& username,
                                                     const std::string& email,
@@ -61,10 +61,10 @@ public:
     bool isMemberOfGroup(int64_t group_id, int64_t user_id);
 
     struct BillDetails {
-    data::Bill bill;
-    std::vector<data::BillShare> shares;
-    std::vector<data::BillItem> items;
-    std::vector<data::BillCharge> charges;
+        data::Bill bill;
+        std::vector<data::BillShare> shares;
+        std::vector<data::BillItem> items;
+        std::vector<data::BillCharge> charges;
     };
 
     // Users & Groups
@@ -98,6 +98,10 @@ public:
                                         const std::vector<data::BillItemInput>& items,
                                         const std::string& note = "");
 
+    ServiceResult<bool> updateBillItemClaims(int64_t bill_id,
+                                             int64_t user_id,
+                                             const std::vector<int64_t>& claimed_item_ids);
+
     ServiceResult<bool> removeBill(int64_t bill_id);
 
     // Transfers & Balances
@@ -115,8 +119,7 @@ public:
 
     ServiceResult<std::vector<SuggestedTransfer>> simplifyGroupDebts(int64_t group_id);
 
-// Read & query methods
-
+    // Read & query methods
     ServiceResult<data::User> getUserByUsername(const std::string& username);
     ServiceResult<std::vector<data::Group>> getUserGroups(int64_t user_id);
 
@@ -131,10 +134,19 @@ public:
     ServiceResult<std::vector<data::Transfer>> getGroupTransfers(int64_t group_id);
     ServiceResult<std::vector<data::Transfer>> getDirectTransfers(int64_t user_id);
 
+    struct FriendBalance {
+        int64_t user_id = 0;
+        std::string username;
+        std::string photo_url;
+        int64_t net_cents = 0;  // > 0: friend owes user; < 0: user owes friend
+    };
+
+    ServiceResult<bool> addFriend(int64_t user_id, int64_t friend_user_id);
+    ServiceResult<bool> removeFriend(int64_t user_id, int64_t friend_user_id);
+    ServiceResult<std::vector<FriendBalance>> getUserFriends(int64_t user_id);
 
 private:
     sqlite3* db_ = nullptr;
 };
-
 
 }  // namespace split::service

@@ -109,6 +109,18 @@ CREATE TABLE IF NOT EXISTS transfers (
     CHECK (from_user_id != to_user_id)
 );
 
+CREATE TABLE IF NOT EXISTS friendships (
+    user_low_id  INTEGER NOT NULL,
+    user_high_id INTEGER NOT NULL,
+    created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (user_low_id, user_high_id),
+    FOREIGN KEY (user_low_id)  REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_high_id) REFERENCES users(id) ON DELETE CASCADE,
+    CHECK (user_low_id < user_high_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_friendships_high ON friendships(user_high_id);
+
 -- Group & general lookup indexes
 CREATE INDEX IF NOT EXISTS idx_group_members_user   ON group_members(user_id);
 CREATE INDEX IF NOT EXISTS idx_bills_group_id       ON bills(group_id) WHERE group_id IS NOT NULL;

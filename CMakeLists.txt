@@ -13,8 +13,9 @@ add_library(split_data STATIC
     data/methods/user/user_methods.cpp
     data/methods/group/group_methods.cpp
     data/methods/bill/bill_methods.cpp
-    data/methods/ledger/ledger_methods.cpp
+    data/methods/ledger/ledger_methods.cpp  
     data/methods/auth/auth_methods.cpp
+    data/methods/friend/friend_methods.cpp
 )
 
 target_include_directories(split_data PUBLIC

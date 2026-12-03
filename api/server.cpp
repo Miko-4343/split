@@ -229,6 +229,19 @@ json suggestedTransfersToJson(const std::vector<split::service::SuggestedTransfe
     return arr;
 }
 
+json friendsToJson(const std::vector<SplitService::FriendBalance>& friends) {
+    json arr = json::array();
+    for (const auto& f : friends) {
+        arr.push_back({
+            {"user_id", f.user_id},
+            {"username", f.username},
+            {"photo_url", f.photo_url},
+            {"net_cents", f.net_cents}
+        });
+    }
+    return arr;
+}
+
 }  // namespace
 
 int runServer(const ServerConfig& config) {
@@ -314,7 +327,7 @@ int runServer(const ServerConfig& config) {
         setCorsHeaders(res);
         res.set_content(json{{"status", "ok"}}.dump(), "application/json");
     });
-    
+
     svr.Get("/", [](const httplib::Request&, httplib::Response& res) {
         std::string html = readFileText("web/index.html");
         if (html.empty()) {
@@ -486,6 +499,56 @@ int runServer(const ServerConfig& config) {
                 }
                 return arr;
             });
+    });
+
+    // Friends
+    svr.Get("/friends", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        sendServiceResult(res, service.getUserFriends(*uid), friendsToJson);
+    });
+
+    svr.Post("/friends", [&](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        try {
+            body = json::parse(req.body);
+        } catch (...) {
+            sendBadJson(res, "Invalid JSON body");
+            return;
+        }
+        if (!body.contains("friend_user_id") || !body["friend_user_id"].is_number_integer()) {
+            sendBadJson(res, "friend_user_id is required");
+            return;
+        }
+        const int64_t friend_id = body["friend_user_id"].get<int64_t>();
+
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        auto r = service.addFriend(*uid, friend_id);
+        sendServiceResult<bool>(
+            res, r, [](const bool& ok) { return json{{"added", ok}}; }, 201);
+    });
+
+    svr.Delete(R"(/friends/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {
+        auto friend_id = parseIdParam(req.matches[1]);
+        if (!friend_id) {
+            sendBadJson(res, "Invalid friend user id");
+            return;
+        }
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        auto r = service.removeFriend(*uid, *friend_id);
+        sendServiceResult<bool>(
+            res, r, [](const bool& ok) { return json{{"removed", ok}}; });
     });
 
     // Groups
@@ -750,6 +813,74 @@ int runServer(const ServerConfig& config) {
         auto r = service.addClaimBill(group_id, payer_id, total_cents, items, note);
         sendServiceResult<int64_t>(
             res, r, [](const int64_t& id) { return json{{"id", id}}; }, 201);
+    });
+
+    // Update authenticated user's claimed items on a Claim bill
+    svr.Post(R"(/bills/(\d+)/claims)", [&](const httplib::Request& req, httplib::Response& res) {
+        auto bill_id = parseIdParam(req.matches[1]);
+        if (!bill_id) {
+            sendBadJson(res, "Invalid bill id");
+            return;
+        }
+
+        json body;
+        try {
+            body = json::parse(req.body);
+        } catch (...) {
+            sendBadJson(res, "Invalid JSON body");
+            return;
+        }
+
+        if (!body.contains("claimed_item_ids") || !body["claimed_item_ids"].is_array()) {
+            sendBadJson(res, "claimed_item_ids array is required");
+            return;
+        }
+
+        std::vector<int64_t> claimed_item_ids;
+        for (const auto& entry : body["claimed_item_ids"]) {
+            if (!entry.is_number_integer()) {
+                sendBadJson(res, "claimed_item_ids must contain integers");
+                return;
+            }
+            claimed_item_ids.push_back(entry.get<int64_t>());
+        }
+
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+
+        auto details_res = service.getBillDetails(*bill_id);
+        if (!details_res.ok()) {
+            sendServiceResult<bool>(
+                res,
+                ServiceResult<bool>{details_res.status, details_res.error, std::nullopt},
+                [](const bool& ok) { return json{{"updated", ok}}; });
+            return;
+        }
+
+        const auto& bill = details_res.value->bill;
+        if (bill.group_id.has_value()) {
+            if (!requireGroupMember(res, *bill.group_id, *uid)) {
+                return;
+            }
+        } else {
+            bool allowed = (bill.payer_id == *uid);
+            for (const auto& c : details_res.value->charges) {
+                if (c.lender_id == *uid || c.borrower_id == *uid) {
+                    allowed = true;
+                    break;
+                }
+            }
+            if (!allowed) {
+                sendForbidden(res, "Access denied");
+                return;
+            }
+        }
+
+        auto r = service.updateBillItemClaims(*bill_id, *uid, claimed_item_ids);
+        sendServiceResult<bool>(res, r, [](const bool& ok) { return json{{"updated", ok}}; });
     });
 
     svr.Get(R"(/bills/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {

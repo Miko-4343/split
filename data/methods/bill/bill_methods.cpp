@@ -8,20 +8,15 @@
 #include <utility>
 #include <vector>
 
-
-
-
 namespace split::data {
 namespace {
 
-
 using detail::Stmt;
 using detail::Transaction;
-using detail::bindText;
-using detail::colText;
-using detail::colOptionalId;
 using detail::bindOptionalId;
-
+using detail::bindText;
+using detail::colOptionalId;
+using detail::colText;
 
 const char* splitModeToStr(SplitMode mode) {
     switch (mode) {
@@ -53,7 +48,8 @@ bool validateBillContext(sqlite3* db,
         return false;
     }
     if (group_id.has_value()) {
-        if (!detail::groupExistsRow(db, *group_id) || !detail::isGroupMemberRow(db, *group_id, payer_id)) {
+        if (!detail::groupExistsRow(db, *group_id) ||
+            !detail::isGroupMemberRow(db, *group_id, payer_id)) {
             return false;
         }
     }
@@ -90,7 +86,6 @@ std::optional<int64_t> insertBillHeader(sqlite3* db,
         return std::nullopt;
     }
 
-    
     if (sqlite3_step(stmt.get()) != SQLITE_DONE) {
         return std::nullopt;
     }
@@ -315,7 +310,7 @@ std::optional<int64_t> createClaimBill(sqlite3* db,
 
     int64_t items_sum = 0;
     for (const auto& item : items) {
-        if (item.name.empty() || item.price_cents <= 0 || item.claimant_user_ids.empty()) {
+        if (item.name.empty() || item.price_cents <= 0) {
             return std::nullopt;
         }
         items_sum += item.price_cents;
@@ -330,15 +325,10 @@ std::optional<int64_t> createClaimBill(sqlite3* db,
     }
 
     for (const auto& item : items) {
-        std::set<int64_t> unique_claimants;
         for (int64_t uid : item.claimant_user_ids) {
             if (!validateParticipant(db, group_id, uid)) {
                 return std::nullopt;
             }
-            unique_claimants.insert(uid);
-        }
-        if (unique_claimants.empty()) {
-            return std::nullopt;
         }
     }
 
@@ -381,15 +371,18 @@ std::optional<int64_t> createClaimBill(sqlite3* db,
             }
         }
 
+        std::sort(claimants.begin(), claimants.end());
         const int64_t k = static_cast<int64_t>(claimants.size());
-        const int64_t base_cents = item.price_cents / k;
-        const int64_t rem_cents = item.price_cents % k;
+        if (k > 0) {
+            const int64_t base_cents = item.price_cents / k;
+            const int64_t rem_cents = item.price_cents % k;
 
-        for (int64_t i = 0; i < k; ++i) {
-            const int64_t share = base_cents + (i < rem_cents ? 1 : 0);
-            const int64_t uid = claimants[static_cast<size_t>(i)];
-            if (uid != payer_id) {
-                borrower_amounts[uid] += share;
+            for (int64_t i = 0; i < k; ++i) {
+                const int64_t share = base_cents + (i < rem_cents ? 1 : 0);
+                const int64_t uid = claimants[static_cast<size_t>(i)];
+                if (uid != payer_id) {
+                    borrower_amounts[uid] += share;
+                }
             }
         }
     }
@@ -416,6 +409,113 @@ bool updateBillNote(sqlite3* db, int64_t bill_id, const std::string& new_note) {
         return false;
     }
     return sqlite3_changes(db) == 1;
+}
+
+bool updateBillItemClaims(sqlite3* db,
+                          int64_t bill_id,
+                          int64_t user_id,
+                          const std::vector<int64_t>& claimed_item_ids) {
+    Transaction tx(db);
+    if (!tx.active()) {
+        return false;
+    }
+
+    auto bill = getBillById(db, bill_id);
+    if (!bill.has_value() || bill->split_mode != SplitMode::Claim) {
+        return false;
+    }
+
+    if (!validateParticipant(db, bill->group_id, user_id)) {
+        return false;
+    }
+
+    auto items = getBillItemsWithClaims(db, bill_id);
+    std::set<int64_t> valid_item_ids;
+    for (const auto& item : items) {
+        valid_item_ids.insert(item.id);
+    }
+
+    std::set<int64_t> desired_item_ids;
+    for (int64_t item_id : claimed_item_ids) {
+        if (valid_item_ids.find(item_id) == valid_item_ids.end()) {
+            return false;
+        }
+        desired_item_ids.insert(item_id);
+    }
+
+    // 1. Remove this user's previous claims for all items in this bill
+    constexpr const char* del_claims_sql =
+        "DELETE FROM item_claims "
+        "WHERE user_id = ? AND item_id IN (SELECT id FROM bill_items WHERE bill_id = ?);";
+    {
+        Stmt del_stmt(db, del_claims_sql);
+        if (!del_stmt ||
+            sqlite3_bind_int64(del_stmt.get(), 1, user_id) != SQLITE_OK ||
+            sqlite3_bind_int64(del_stmt.get(), 2, bill_id) != SQLITE_OK ||
+            sqlite3_step(del_stmt.get()) != SQLITE_DONE) {
+            return false;
+        }
+    }
+
+    // 2. Insert this user's newly selected claims
+    constexpr const char* ins_claim_sql =
+        "INSERT INTO item_claims (item_id, user_id) VALUES (?, ?);";
+    for (int64_t item_id : desired_item_ids) {
+        Stmt ins_stmt(db, ins_claim_sql);
+        if (!ins_stmt ||
+            sqlite3_bind_int64(ins_stmt.get(), 1, item_id) != SQLITE_OK ||
+            sqlite3_bind_int64(ins_stmt.get(), 2, user_id) != SQLITE_OK ||
+            sqlite3_step(ins_stmt.get()) != SQLITE_DONE) {
+            return false;
+        }
+    }
+
+    // 3. Recompute borrower obligations across all items in this bill
+    std::map<int64_t, int64_t> borrower_amounts;
+    for (const auto& item : items) {
+        std::vector<int64_t> claimants;
+        for (int64_t cid : item.claimant_user_ids) {
+            if (cid != user_id) {
+                claimants.push_back(cid);
+            }
+        }
+        if (desired_item_ids.find(item.id) != desired_item_ids.end()) {
+            claimants.push_back(user_id);
+        }
+        std::sort(claimants.begin(), claimants.end());
+        claimants.erase(std::unique(claimants.begin(), claimants.end()), claimants.end());
+
+        const int64_t k = static_cast<int64_t>(claimants.size());
+        if (k == 0) {
+            continue;
+        }
+        const int64_t base_cents = item.price_cents / k;
+        const int64_t rem_cents = item.price_cents % k;
+        for (int64_t i = 0; i < k; ++i) {
+            const int64_t share = base_cents + (i < rem_cents ? 1 : 0);
+            const int64_t uid = claimants[static_cast<size_t>(i)];
+            if (uid != bill->payer_id) {
+                borrower_amounts[uid] += share;
+            }
+        }
+    }
+
+    // 4. Replace rows in charges for this bill
+    constexpr const char* del_charges_sql = "DELETE FROM charges WHERE bill_id = ?;";
+    {
+        Stmt del_charges(db, del_charges_sql);
+        if (!del_charges ||
+            sqlite3_bind_int64(del_charges.get(), 1, bill_id) != SQLITE_OK ||
+            sqlite3_step(del_charges.get()) != SQLITE_DONE) {
+            return false;
+        }
+    }
+
+    if (!insertCharges(db, bill_id, bill->group_id, bill->payer_id, borrower_amounts, bill->note)) {
+        return false;
+    }
+
+    return tx.commit();
 }
 
 bool deleteBill(sqlite3* db, int64_t bill_id) {

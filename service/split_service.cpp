@@ -2,9 +2,9 @@
 #include "auth_crypto.hpp"
 #include "data/methods/auth/auth_methods.hpp"
 
-#include <ctime>
 #include <algorithm>
 #include <cmath>
+#include <ctime>
 #include <utility>
 
 namespace split::service {
@@ -170,6 +170,33 @@ ServiceResult<int64_t> SplitService::addClaimBill(std::optional<int64_t> group_i
     return makeOk(*id);
 }
 
+ServiceResult<bool> SplitService::updateBillItemClaims(
+    int64_t bill_id,
+    int64_t user_id,
+    const std::vector<int64_t>& claimed_item_ids) {
+    if (!db_) {
+        return makeErr<bool>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (bill_id <= 0 || user_id <= 0) {
+        return makeErr<bool>(ServiceStatus::InvalidInput, "Invalid bill or user ID");
+    }
+    auto bill = data::getBillById(db_, bill_id);
+    if (!bill.has_value()) {
+        return makeErr<bool>(ServiceStatus::NotFound, "Bill not found");
+    }
+    if (bill->split_mode != data::SplitMode::Claim) {
+        return makeErr<bool>(ServiceStatus::InvalidInput, "Bill is not a claim bill");
+    }
+    if (bill->group_id.has_value() && !data::isGroupMember(db_, *bill->group_id, user_id)) {
+        return makeErr<bool>(ServiceStatus::Forbidden, "User is not a member of this group");
+    }
+    if (!data::updateBillItemClaims(db_, bill_id, user_id, claimed_item_ids)) {
+        return makeErr<bool>(ServiceStatus::InvalidInput,
+                               "Could not update claimed items (check membership and item IDs)");
+    }
+    return makeOk(true);
+}
+
 ServiceResult<bool> SplitService::removeBill(int64_t bill_id) {
     if (!db_) {
         return makeErr<bool>(ServiceStatus::DatabaseError, "Database handle is null");
@@ -287,7 +314,6 @@ ServiceResult<std::vector<SuggestedTransfer>> SplitService::simplifyGroupDebts(i
 
     return makeOk(std::move(plan));
 }
-
 
 ServiceResult<data::User> SplitService::getUser(int64_t user_id) {
     if (!db_) {
@@ -525,5 +551,69 @@ bool SplitService::isMemberOfGroup(int64_t group_id, int64_t user_id) {
     return data::isGroupMember(db_, group_id, user_id);
 }
 
+ServiceResult<bool> SplitService::addFriend(int64_t user_id, int64_t friend_user_id) {
+    if (!db_) {
+        return makeErr<bool>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (user_id <= 0 || friend_user_id <= 0) {
+        return makeErr<bool>(ServiceStatus::InvalidInput, "Invalid user ID");
+    }
+    if (user_id == friend_user_id) {
+        return makeErr<bool>(ServiceStatus::InvalidInput, "Cannot add yourself as a friend");
+    }
+    if (!data::userExists(db_, user_id) || !data::userExists(db_, friend_user_id)) {
+        return makeErr<bool>(ServiceStatus::NotFound, "User not found");
+    }
+    if (data::areFriends(db_, user_id, friend_user_id)) {
+        return makeErr<bool>(ServiceStatus::Conflict, "Already friends");
+    }
+    if (!data::addFriendship(db_, user_id, friend_user_id)) {
+        return makeErr<bool>(ServiceStatus::DatabaseError, "Failed to add friend");
+    }
+    return makeOk(true);
+}
+
+ServiceResult<bool> SplitService::removeFriend(int64_t user_id, int64_t friend_user_id) {
+    if (!db_) {
+        return makeErr<bool>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (user_id <= 0 || friend_user_id <= 0 || user_id == friend_user_id) {
+        return makeErr<bool>(ServiceStatus::InvalidInput, "Invalid user ID");
+    }
+    if (!data::areFriends(db_, user_id, friend_user_id)) {
+        return makeErr<bool>(ServiceStatus::NotFound, "Friendship not found");
+    }
+
+    const int64_t direct_net = data::getPairwiseNetCents(db_, std::nullopt, user_id, friend_user_id);
+    if (direct_net != 0) {
+        return makeErr<bool>(ServiceStatus::Conflict, "Settle direct balance before removing friend");
+    }
+
+    if (!data::removeFriendship(db_, user_id, friend_user_id)) {
+        return makeErr<bool>(ServiceStatus::DatabaseError, "Failed to remove friend");
+    }
+    return makeOk(true);
+}
+
+ServiceResult<std::vector<SplitService::FriendBalance>> SplitService::getUserFriends(int64_t user_id) {
+    if (!db_) {
+        return makeErr<std::vector<FriendBalance>>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (user_id <= 0) {
+        return makeErr<std::vector<FriendBalance>>(ServiceStatus::InvalidInput, "Invalid user ID");
+    }
+    if (!data::userExists(db_, user_id)) {
+        return makeErr<std::vector<FriendBalance>>(ServiceStatus::NotFound, "User not found");
+    }
+
+    const auto users = data::listFriendsForUser(db_, user_id);
+    std::vector<FriendBalance> out;
+    out.reserve(users.size());
+    for (const auto& u : users) {
+        const int64_t net = data::getPairwiseNetCents(db_, std::nullopt, user_id, u.id);
+        out.push_back(FriendBalance{u.id, u.username, u.photo_url, net});
+    }
+    return makeOk(std::move(out));
+}
 
 }  // namespace split::service
