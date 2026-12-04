@@ -37,11 +37,12 @@ void testEnglishReceipt() {
         "TOTAL                 32.59\n"
         "Cash                  40.00\n"
         "Change                 7.41\n");
-    assert(r.items.size() == 4);
+    assert(r.items.size() == 5);
     expectItem(r, 0, "Cappuccino", 350);
-    expectItem(r, 1, "Croissant", 450);
-    expectItem(r, 2, "Club sandwich", 990);
-    expectItem(r, 3, "Taxi voucher", 1200);  // "Taxi" must not be read as "tax"
+    expectItem(r, 1, "Croissant", 225);  // "2 x Croissant" -> one row per croissant
+    expectItem(r, 2, "Croissant", 225);
+    expectItem(r, 3, "Club sandwich", 990);
+    expectItem(r, 4, "Taxi voucher", 1200);  // "Taxi" must not be read as "tax"
     assert(r.items_sum_cents == 2990);
     assert(r.total_cents && *r.total_cents == 3259);
     assert(r.warnings.size() == 1);  // items vs total mismatch (VAT on top)
@@ -60,10 +61,11 @@ void testSlovenianReceipt() {
         "SKUPAJ EUR           15,35\n"
         "DDV 22%               2,77\n"
         "Kartica              15,35\n");
-    assert(r.items.size() == 3);
+    assert(r.items.size() == 4);
     expectItem(r, 0, "Pivo Laško 0,5l", 320);
     expectItem(r, 1, "Pica Margerita", 855);  // 9,50 minus the 0,95 discount
-    expectItem(r, 2, "Čaj z medom", 360);
+    expectItem(r, 2, "Čaj z medom", 180);     // "2 x 1,80" on the next line
+    expectItem(r, 3, "Čaj z medom", 180);
     assert(r.total_cents && *r.total_cents == 1535);
     assert(r.items_sum_cents == 1535);
     assert(r.warnings.empty());
@@ -109,11 +111,13 @@ void testUkPubReceipt() {
         "20% VAT                      3.67\n"
         "20% VAT Total               21.98\n"   // misread; the real total wins
         "Total              £21.99\n");
-    assert(r.items.size() == 4);
+    assert(r.items.size() == 5);  // 2 x ULSD Sugar Free becomes two rows
     assert(r.items[0].name == "ULSD Sugar Free");
-    assert(r.items[1].name == "Chd MW Carvery");
-    assert(r.items[2].name == "Midweek Carvery");
-    assert(r.items[3].name == "Childs Ice Cream");
+    assert(r.items[1].name == "ULSD Sugar Free");
+    assert(r.items[0].price_cents == r.items[1].price_cents);
+    assert(r.items[2].name == "Chd MW Carvery");
+    assert(r.items[3].name == "Midweek Carvery");
+    assert(r.items[4].name == "Childs Ice Cream");
     assert(r.total_cents && *r.total_cents == 2199);
     // 27.98 of items minus the 5.99 voucher, spread proportionally.
     assert(r.items_sum_cents == 2199);
@@ -144,6 +148,33 @@ void testOrderSummaryHeading() {
     assert(r.warnings.empty());
 }
 
+void testQuantities() {
+    auto r = parseReceiptText(
+        "3 x Beer               13.50\n"   // leading "N x", price is the line total
+        "Coffee 2 x             3.50\n"    // "N x" right before the price: unit price
+        "Wings x2               9.00\n"    // trailing "xN"
+        "3    Lemonade          10.00\n"   // quantity column, cents don't divide evenly
+        "2 x Pizza              20.00\n"
+        "Discount               2.00-\n"   // line discount covers both pizzas
+        "25   Napkins           0.50\n"    // 2 cents each: a misread, keep as one line
+        "Total                  58.00\n");
+    assert(r.items.size() == 13);
+    for (int i = 0; i < 3; ++i) expectItem(r, i, "Beer", 450);
+    expectItem(r, 3, "Coffee", 350);
+    expectItem(r, 4, "Coffee", 350);
+    expectItem(r, 5, "Wings", 450);
+    expectItem(r, 6, "Wings", 450);
+    expectItem(r, 7, "Lemonade", 334);
+    expectItem(r, 8, "Lemonade", 333);
+    expectItem(r, 9, "Lemonade", 333);
+    expectItem(r, 10, "Pizza", 900);
+    expectItem(r, 11, "Pizza", 900);
+    expectItem(r, 12, "Napkins", 50);
+    assert(r.items_sum_cents == 5800);
+    assert(r.total_cents && *r.total_cents == 5800);
+    assert(r.warnings.size() == 1);  // the napkins quantity note
+}
+
 void testEmpty() {
     auto r = parseReceiptText("");
     assert(r.items.empty());
@@ -161,6 +192,7 @@ int main() {
     testUkPubReceipt();
     testTotalOnNextLine();
     testOrderSummaryHeading();
+    testQuantities();
     testEmpty();
     std::cout << "test_receipt: all tests passed\n";
     return 0;

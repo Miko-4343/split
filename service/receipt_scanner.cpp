@@ -244,6 +244,83 @@ std::string formatCents(int64_t cents) {
     return buf;
 }
 
+
+// Item text with its quantity pulled out.
+struct ItemText {
+    std::string name;
+    int qty = 1;
+    bool price_is_unit = false;  // "Coffee 2 x 3.50": the price shown is per unit
+};
+
+// Finds a quantity in the text before the price, in the layouts receipts use:
+//   "2 x Croissant", "2    ULSD Sugar Free" (quantity column),
+//   "Croissant 2 x 2.25" (then the line total), "Coffee 2 x" (then the unit
+//   price), "Coffee x2", and a bare "2 x 1,80" detail line under the name.
+ItemText parseItemText(const std::string& before) {
+    static const std::regex trail_x_unit(R"(\s+(\d{1,3})\s*[xX*]\s*\d+(?:[.,]\d{1,2})?$)");
+    static const std::regex trail_x(R"(\s+(\d{1,3})\s*[xX*]$)");
+    static const std::regex trail_xn(R"(\s+[xX*]\s*(\d{1,3})$)");
+    static const std::regex lead_x(R"(^(\d{1,3})\s*[xX*](?:\s+|(?=\d)))");
+    static const std::regex lead_col(R"(^(\d{1,2})\s{2,}(?=\S))");
+
+    ItemText r;
+    std::string s = trim(before);
+    // Drop separators between name and price ("=", ":", dots) so trailing patterns match.
+    while (!s.empty() && (s.back() == '=' || s.back() == ':' || s.back() == '.' ||
+                          std::isspace(static_cast<unsigned char>(s.back())))) {
+        s.pop_back();
+    }
+
+    std::smatch m;
+    int qty = 0;
+    if (std::regex_search(s, m, trail_x_unit)) {
+        qty = std::stoi(m[1].str());
+        s.erase(static_cast<size_t>(m.position(0)));
+    } else if (std::regex_search(s, m, trail_x)) {
+        qty = std::stoi(m[1].str());
+        r.price_is_unit = true;
+        s.erase(static_cast<size_t>(m.position(0)));
+    } else if (std::regex_search(s, m, trail_xn)) {
+        qty = std::stoi(m[1].str());
+        s.erase(static_cast<size_t>(m.position(0)));
+    }
+    if (std::regex_search(s, m, lead_x) || std::regex_search(s, m, lead_col)) {
+        if (qty == 0) qty = std::stoi(m[1].str());
+        s.erase(0, static_cast<size_t>(m.length(0)));
+    }
+    r.qty = qty > 0 ? qty : 1;
+    r.name = cleanName(s);
+    return r;
+}
+
+// Takes `discount` off items[begin..] in proportion to their prices, keeping
+// every item above zero. Returns false (and changes nothing) if it doesn't fit.
+bool spreadDiscount(std::vector<ScannedItem>& items, size_t begin, int64_t discount) {
+    int64_t sum = 0;
+    for (size_t i = begin; i < items.size(); ++i) sum += items[i].price_cents;
+    if (begin >= items.size() || discount >= sum) return false;
+
+    int64_t remaining = discount;
+    for (size_t i = begin; i < items.size(); ++i) {
+        int64_t cut = (i + 1 == items.size()) ? remaining : discount * items[i].price_cents / sum;
+        cut = std::min(cut, items[i].price_cents - 1);
+        items[i].price_cents -= cut;
+        remaining -= cut;
+    }
+    // Leftover (only when the last item was tiny) comes off the largest item.
+    while (remaining > 0) {
+        auto largest = std::max_element(items.begin() + static_cast<long>(begin), items.end(),
+                                        [](const ScannedItem& a, const ScannedItem& b) {
+                                            return a.price_cents < b.price_cents;
+                                        });
+        int64_t cut = std::min(remaining, largest->price_cents - 1);
+        if (cut <= 0) break;
+        largest->price_cents -= cut;
+        remaining -= cut;
+    }
+    return true;
+}
+
 }  // namespace
 
 ScannedReceipt parseReceiptText(const std::string& text) {
@@ -259,6 +336,7 @@ ScannedReceipt parseReceiptText(const std::string& text) {
     std::optional<int64_t> plain_total;  // "Total", "Skupaj", ...
     std::optional<int64_t> tax_total;    // "VAT Total", only used if no plain total
     std::vector<int64_t> bill_discounts;
+    size_t last_line_start = 0;  // index of the first unit of the latest item line
 
     auto noteTotal = [](std::optional<int64_t>& slot, int64_t cents) {
         if (cents > 0 && (!slot || cents > *slot)) slot = cents;
@@ -307,64 +385,60 @@ ScannedReceipt parseReceiptText(const std::string& text) {
             continue;
         }
 
-        std::string name = cleanName(price->before);
-        if (letterCount(name) < 2) {
-            // e.g. "2 x 1,80   3,60" under a "Cappuccino" line.
+        ItemText item = parseItemText(price->before);
+        if (letterCount(item.name) < 2) {
+            // e.g. "2 x 1,80   3,60" under a "Cappuccino" line: the name is the line above.
             if (pending_name.empty()) continue;
-            name = cleanName(pending_name);
+            item.name = cleanName(pending_name);
         }
         pending_name.clear();
 
         if (price->cents < 0) {
-            // A line discount comes right after its item. One that is bigger than
-            // the previous item (a voucher, "kids eat for £1") is for the whole bill.
-            if (!out.items.empty() && out.items.back().price_cents + price->cents > 0) {
-                out.items.back().price_cents += price->cents;
-            } else {
+            // A line discount comes right after its item (all units of it). One that is
+            // bigger than that (a voucher, "kids eat for £1") is for the whole bill.
+            if (!spreadDiscount(out.items, last_line_start, -price->cents)) {
                 bill_discounts.push_back(-price->cents);
             }
             continue;
         }
         if (price->cents == 0) continue;
 
-        out.items.push_back(ScannedItem{name, price->cents});
+        int64_t line_total = item.price_is_unit ? price->cents * item.qty : price->cents;
+        int qty = item.qty;
+        // A huge quantity or a per-unit price under 0.10 is almost always an OCR misread.
+        if (qty > 20 || line_total / qty < 10) {
+            if (qty > 1) {
+                out.warnings.push_back("Kept \"" + item.name + "\" as one line; quantity " +
+                                       std::to_string(qty) + " looks like a misread");
+            }
+            qty = 1;
+            line_total = price->cents;
+        }
+
+        // One row per unit so each person can claim exactly what they had.
+        last_line_start = out.items.size();
+        int64_t base = line_total / qty;
+        int64_t extra = line_total % qty;  // first units absorb leftover cents
+        for (int u = 0; u < qty; ++u) {
+            out.items.push_back(ScannedItem{item.name, base + (u < extra ? 1 : 0)});
+        }
     }
 
     out.total_cents = plain_total ? plain_total : tax_total;
 
-    for (const auto& it : out.items) out.items_sum_cents += it.price_cents;
-
     // Spread bill-level discounts over all items in proportion to their price,
     // so nobody's share is wiped out and claim totals still add up.
     for (int64_t discount : bill_discounts) {
-        if (out.items.empty() || discount >= out.items_sum_cents) {
+        if (!spreadDiscount(out.items, 0, discount)) {
             out.warnings.push_back("Ignored a discount of " + formatCents(discount) +
                                    " that is larger than the items it would apply to");
             continue;
         }
-        int64_t remaining = discount;
-        for (size_t i = 0; i < out.items.size(); ++i) {
-            auto& it = out.items[i];
-            int64_t cut = (i + 1 == out.items.size())
-                              ? remaining
-                              : discount * it.price_cents / out.items_sum_cents;
-            cut = std::min(cut, it.price_cents - 1);  // keep every item above zero
-            it.price_cents -= cut;
-            remaining -= cut;
-        }
-        // Anything left over (only if the last item was tiny) goes to the largest item.
-        if (remaining > 0) {
-            auto largest = std::max_element(out.items.begin(), out.items.end(),
-                                            [](const ScannedItem& a, const ScannedItem& b) {
-                                                return a.price_cents < b.price_cents;
-                                            });
-            largest->price_cents -= std::min(remaining, largest->price_cents - 1);
-        }
-        out.items_sum_cents = 0;
-        for (const auto& it : out.items) out.items_sum_cents += it.price_cents;
         out.warnings.push_back("A discount of " + formatCents(discount) +
                                " was spread across all items; move it to the right item if needed");
     }
+    out.items_sum_cents = 0;
+    for (const auto& it : out.items) out.items_sum_cents += it.price_cents;
 
     if (out.items.empty()) {
         out.warnings.push_back("No line items were recognised; try a sharper, well-lit photo");
