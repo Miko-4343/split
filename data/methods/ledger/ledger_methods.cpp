@@ -153,6 +153,35 @@ std::vector<Transfer> listDirectTransfersForUser(sqlite3* db, int64_t user_id) {
     return out;
 }
 
+std::vector<PaymentRecord> listPaymentsForUser(sqlite3* db, int64_t user_id, int64_t limit) {
+    std::vector<PaymentRecord> out;
+    constexpr const char* sql =
+        "SELECT t.id, t.group_id, t.from_user_id, t.to_user_id, t.amount_cents, t.note, t.created_at, "
+        "       uf.username, ut.username, COALESCE(g.name, '') "
+        "FROM transfers t "
+        "JOIN users uf ON uf.id = t.from_user_id "
+        "JOIN users ut ON ut.id = t.to_user_id "
+        "LEFT JOIN groups g ON g.id = t.group_id "
+        "WHERE t.from_user_id = ? OR t.to_user_id = ? "
+        "ORDER BY t.created_at DESC, t.id DESC LIMIT ?;";
+    Stmt stmt(db, sql);
+    if (!stmt ||
+        sqlite3_bind_int64(stmt.get(), 1, user_id) != SQLITE_OK ||
+        sqlite3_bind_int64(stmt.get(), 2, user_id) != SQLITE_OK ||
+        sqlite3_bind_int64(stmt.get(), 3, limit) != SQLITE_OK) {
+        return out;
+    }
+    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+        PaymentRecord p;
+        p.transfer = mapTransferRow(stmt.get());
+        p.from_username = colText(stmt.get(), 7);
+        p.to_username = colText(stmt.get(), 8);
+        p.group_name = colText(stmt.get(), 9);
+        out.push_back(std::move(p));
+    }
+    return out;
+}
+
 std::vector<Transfer> listPairTransfers(sqlite3* db,
                                         std::optional<int64_t> group_id,
                                         int64_t user_a_id,

@@ -1317,6 +1317,306 @@
       height: 44px;
     }
 
+    /* ---------------- SHEET (Remind, Settle up) ---------------- */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(16, 24, 32, 0.42);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: sheet-fade 0.15s ease;
+    }
+
+    .sheet {
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background-color: var(--surface);
+      border-radius: 26px 26px 0 0;
+      padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -10px 40px rgba(16, 24, 32, 0.18);
+      animation: sheet-up 0.2s ease;
+    }
+
+    .sheet-grabber {
+      width: 40px;
+      height: 5px;
+      border-radius: 3px;
+      background-color: #d5dadf;
+      margin: 0 auto 14px;
+    }
+
+    @keyframes sheet-up {
+      from { transform: translateY(24px); opacity: 0.6; }
+      to { transform: none; opacity: 1; }
+    }
+
+    @keyframes sheet-fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .sheet-sub {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sheet-close {
+      margin-left: auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--input);
+      color: var(--text);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sheet textarea.input-control.light {
+      height: auto;
+      min-height: 96px;
+      padding: 12px 14px;
+      line-height: 1.45;
+      resize: vertical;
+      font-size: 15px;
+    }
+
+    .sheet .submit-btn {
+      border-radius: var(--radius-field);
+      background-color: var(--green);
+    }
+
+    .sheet .submit-btn:hover:not(:disabled) {
+      background-color: var(--green-dark);
+    }
+
+    .sheet-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .sheet-option {
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      border-radius: var(--radius-field);
+      padding: 12px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .sheet-option svg {
+      width: 22px;
+      height: 22px;
+      color: var(--green);
+    }
+
+    .sheet-option.done {
+      border-color: var(--green);
+      background-color: var(--mint-soft);
+      color: var(--green-dark);
+    }
+
+    .sheet-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 4px 0 6px 2px;
+    }
+
+    .sheet-error {
+      color: var(--red);
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    .sheet-success {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: var(--mint-soft);
+      border-radius: var(--radius-field);
+      padding: 14px 16px;
+      color: #145c40;
+      font-size: 14px;
+      line-height: 1.4;
+      margin-top: 12px;
+    }
+
+    .sheet-success svg {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .settle-amount {
+      text-align: center;
+      padding: 8px 0 16px;
+    }
+
+    .settle-amount-label {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .settle-amount-value {
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-top: 2px;
+    }
+
+    .settle-rows {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-field);
+      overflow: hidden;
+    }
+
+    .settle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+
+    .settle-row + .settle-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .settle-row-label {
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .settle-note {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 12px 2px 0;
+    }
+
+    .sheet-link {
+      display: block;
+      margin: 12px auto 0;
+    }
+
+    .picker-row {
+      width: 100%;
+      cursor: pointer;
+    }
+
+    /* "Reminded you" label on Home / Friends */
+    .reminder-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: #fff2d9;
+      color: #8a5a00;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .attention-card,
+    .friend-card.tappable {
+      cursor: pointer !important;
+    }
+
+    /* ---------------- PAYMENTS HISTORY ---------------- */
+    .payments-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .payments-summary > div {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-field);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .payments-summary .label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .payments-summary .value {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .payment-card {
+      cursor: default;
+    }
+
+    .payment-card .group-name {
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 600;
+      white-space: normal;
+    }
+
+    .payment-card .group-sub {
+      font-family: var(--font-ui) !important;
+      font-size: 13px;
+      color: var(--text-muted) !important;
+    }
+
+    .payment-amt {
+      font-size: 16px;
+      font-weight: 700;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .payment-day {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 10px 2px -2px;
+    }
+
+    .friends-history-link {
+      display: block;
+      margin: 10px auto 0;
+    }
+
     /* ---------------- PROFILE ROWS ---------------- */
     .profile-section-label {
       font-size: 15px;
@@ -1385,6 +1685,26 @@
 
     /* ---------- tablet ---------- */
     @media (min-width: 768px) {
+      .sheet-overlay {
+        align-items: center;
+        padding: 24px;
+      }
+
+      .sheet {
+        max-width: 460px;
+        border-radius: var(--radius-card);
+        padding: 22px 24px 24px;
+      }
+
+      .sheet-grabber {
+        display: none;
+      }
+
+      #view-payments {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+
       .auth-screen {
         justify-content: center;
         align-items: center;
@@ -1766,6 +2086,12 @@
               <span id="home-attention-count" class="home-section-meta"></span>
             </div>
             <div id="home-attention-list" class="card-list"></div>
+
+            <div class="home-section-head">
+              <h3>Recent payments</h3>
+              <button id="home-payments-all" type="button" class="link-btn">See all</button>
+            </div>
+            <div id="home-payments-list" class="card-list"></div>
           </div>
           <div class="home-col">
             <div class="home-section-head">
@@ -1900,6 +2226,8 @@
           </div>
         </div>
 
+        <button id="friends-history-btn" type="button" class="link-btn friends-history-link">Payment history &#8250;</button>
+
         <div class="section-heading">Active Balances</div>
         <div id="friends-list" class="card-list"></div>
 
@@ -1929,6 +2257,17 @@
           </form>
         </div>
 
+      </section>
+
+      <!-- 7b. PAYMENTS HISTORY PAGE -->
+      <section id="view-payments" class="hidden">
+        <div class="segmented-tabs three payments-tabs">
+          <button type="button" class="seg-tab active" data-filter="all">All</button>
+          <button type="button" class="seg-tab" data-filter="received">Received</button>
+          <button type="button" class="seg-tab" data-filter="sent">Sent</button>
+        </div>
+        <div id="payments-summary" class="payments-summary"></div>
+        <div id="payments-list" class="card-list"></div>
       </section>
 
       <!-- 8. SHORTCUT ADD EXPENSE PAGE -->
@@ -1986,6 +2325,11 @@
             <span class="menu-row-label">Edit Profile</span>
             <span class="menu-row-chevron">&#8250;</span>
           </button>
+          <button id="profile-payments-row" type="button" class="menu-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg>
+            <span class="menu-row-label">Payment History</span>
+            <span class="menu-row-chevron">&#8250;</span>
+          </button>
 
           <div class="profile-section-label">General</div>
           <button id="profile-invite-row" type="button" class="menu-row">
@@ -2017,6 +2361,14 @@
         </div>
       </section>
     </main>
+
+    <!-- BOTTOM SHEET / DIALOG (Remind, Settle up) -->
+    <div id="sheet-overlay" class="sheet-overlay hidden">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div id="sheet-body"></div>
+      </div>
+    </div>
 
     <!-- BOTTOM NAVIGATION BAR -->
     <nav class="bottom-nav" aria-label="Main navigation">
@@ -2164,6 +2516,7 @@
       groupExpense: document.getElementById("view-group-expense"),
       pay: document.getElementById("view-pay"),
       friends: document.getElementById("view-friends"),
+      payments: document.getElementById("view-payments"),
       addExpenseTab: document.getElementById("view-add-expense-tab"),
       profile: document.getElementById("view-profile"),
     };
@@ -2465,6 +2818,12 @@
         showView("addExpenseTab");
         renderHeader({ title: "Add Expense" });
         await setupShortcutExpenseTab();
+      } else if (target === "payments") {
+        const back = state.paymentsBack || "home";
+        setNavActive(back);
+        showView("payments");
+        renderHeader({ title: "Payments", subtitle: "Who paid whom", backTarget: back });
+        await loadPaymentsPage();
       } else if (target === "profile") {
         setNavActive("profile");
         showView("profile");
@@ -2509,7 +2868,9 @@
       try {
         await Promise.all([refreshGroups(), syncFriendsFromServer().catch(() => {})]);
       } catch (_) {}
-      const peers = await computePeerBalances();
+      const [peers] = await Promise.all([computePeerBalances(), loadReminders(), loadPaymentsData()]);
+      state.homePeers = peers;
+      renderHomePayments();
 
       // Balance card
       const owed = peers.filter((p) => p.netCents > 0).reduce((a, p) => a + p.netCents, 0);
@@ -2531,11 +2892,12 @@
             const amt = `<span class="${theyOwe ? "amt-pos" : "amt-neg"}">${formatMoney(Math.abs(p.netCents))}</span>`;
             const line = theyOwe ? `owes you ${amt} for ${escapeHtml(scope)}` : `you owe ${amt} for ${escapeHtml(scope)}`;
             return `
-              <div class="group-item-card attention-card" style="cursor:default;">
+              <div class="group-item-card attention-card" data-settle="${i}" role="button" tabindex="0">
                 <div class="group-avatar person ${theyOwe ? "owes-you" : "you-owe"}">${escapeHtml(initials(p.name))}</div>
                 <div class="group-meta">
                   <div class="group-name">${escapeHtml(p.name)}</div>
                   <div class="group-sub">${line}</div>
+                  ${!theyOwe ? reminderChipHtml(p.id) : ""}
                 </div>
                 ${theyOwe
                   ? `<button type="button" class="pill-btn outline" data-remind="${i}">Remind</button>`
@@ -2546,17 +2908,22 @@
         : `<div class="empty-note">You're all settled up.</div>`;
 
       attention.querySelectorAll("[data-remind]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const p = open[Number(btn.dataset.remind)];
-          const scope = p.scopes.map((sc) => sc.groupName).filter((n, j, a) => a.indexOf(n) === j).join(", ");
-          shareOrCopy(
-            { title: "Debill reminder", text: `Hi ${p.name}, quick reminder from Debill: you owe me ${formatMoney(p.netCents)} for ${scope}.` },
-            `Reminder copied. Paste it to ${p.name}.`
-          );
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openRemindSheet(open[Number(btn.dataset.remind)]);
         });
       });
       attention.querySelectorAll("[data-pay]").forEach((btn) => {
-        btn.addEventListener("click", () => payPeer(open[Number(btn.dataset.pay)]));
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openSettleSheet(open[Number(btn.dataset.pay)], "home");
+        });
+      });
+      // Tapping a card opens Settle up with that person.
+      attention.querySelectorAll("[data-settle]").forEach((card) => {
+        const go = () => openSettleSheet(open[Number(card.dataset.settle)], "home");
+        card.addEventListener("click", go);
+        card.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
       });
 
       // Recent expenses across all my groups (newest first).
@@ -2615,18 +2982,25 @@
 
     // Opens the right payment screen for what I owe this person: the group's
     // Pay page if the debt is in a group, otherwise the friend payment form.
-    async function payPeer(p) {
-      const worst = p.scopes.slice().sort((a, b) => a.cents - b.cents)[0];
+    // Opens the manual payment form for one balance with this person, for a
+    // partial or custom amount. iPay: true = I pay them, false = they paid me.
+    async function payPeer(p, iPay = true) {
+      const sorted = p.scopes.slice().sort((a, b) => (iPay ? a.cents - b.cents : b.cents - a.cents));
+      const worst = sorted[0];
       const amount = (Math.abs(worst ? worst.cents : p.netCents) / 100).toFixed(2);
+      const me = Number(state.user?.id);
       if (worst && worst.groupId) {
         state.currentGroupId = worst.groupId;
         await navigateTo("pay");
+        const fromSel = document.getElementById("pay-from-select");
         const toSel = document.getElementById("pay-to-select");
-        if ([...toSel.options].some((o) => Number(o.value) === p.id)) toSel.value = String(p.id);
+        const has = (sel, id) => [...sel.options].some((o) => Number(o.value) === id);
+        if (has(fromSel, iPay ? me : p.id)) fromSel.value = String(iPay ? me : p.id);
+        if (has(toSel, iPay ? p.id : me)) toSel.value = String(iPay ? p.id : me);
         document.getElementById("pay-amount-input").value = amount;
       } else {
         await navigateTo("friends");
-        openFriendPayment(p.name, "to_friend", amount);
+        openFriendPayment(p.name, iPay ? "to_friend" : "from_friend", amount);
       }
     }
 
@@ -2641,9 +3015,384 @@
     }
 
     document.getElementById("home-add-expense").addEventListener("click", () => navigateTo("add-expense"));
-    document.getElementById("home-settle").addEventListener("click", async () => {
-      await navigateTo("friends");
-      openFriendPayment(null, null, null);
+    document.getElementById("home-settle").addEventListener("click", () => openSettlePicker());
+    document.getElementById("home-payments-all").addEventListener("click", () => {
+      state.paymentsBack = "home";
+      navigateTo("payments");
+    });
+    document.getElementById("friends-history-btn").addEventListener("click", () => {
+      state.paymentsBack = "friends";
+      navigateTo("payments");
+    });
+    document.getElementById("profile-payments-row").addEventListener("click", () => {
+      state.paymentsBack = "profile";
+      navigateTo("payments");
+    });
+
+    // ---------------- SHEET (bottom sheet on phones, dialog on desktop) ----------------
+    const sheetOverlay = document.getElementById("sheet-overlay");
+    const sheetBody = document.getElementById("sheet-body");
+
+    function sheetHead(title, sub = "") {
+      return `
+        <div class="sheet-head">
+          <div style="min-width:0;">
+            <div id="sheet-title" class="sheet-title">${escapeHtml(title)}</div>
+            ${sub ? `<div class="sheet-sub">${sub}</div>` : ""}
+          </div>
+          <button type="button" class="sheet-close" aria-label="Close">&times;</button>
+        </div>`;
+    }
+
+    function openSheet(html) {
+      sheetBody.innerHTML = html;
+      sheetOverlay.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+      sheetBody.querySelectorAll(".sheet-close").forEach((b) => b.addEventListener("click", closeSheet));
+    }
+
+    function closeSheet() {
+      sheetOverlay.classList.add("hidden");
+      sheetBody.innerHTML = "";
+      document.body.style.overflow = "";
+    }
+
+    sheetOverlay.addEventListener("click", (e) => { if (e.target === sheetOverlay) closeSheet(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !sheetOverlay.classList.contains("hidden")) closeSheet();
+    });
+
+    function scopeNames(p) {
+      return p.scopes.filter((sc) => sc.cents).map((sc) => sc.groupName)
+        .filter((n, i, a) => a.indexOf(n) === i).join(", ");
+    }
+
+    function timeAgo(ts) {
+      const secs = Math.max(0, Math.floor(Date.now() / 1000) - Number(ts || 0));
+      if (secs < 60) return "just now";
+      if (secs < 3600) return `${Math.floor(secs / 60)} min ago`;
+      if (secs < 86400) return `${Math.floor(secs / 3600)} h ago`;
+      const d = Math.floor(secs / 86400);
+      return d === 1 ? "yesterday" : `${d} days ago`;
+    }
+
+    const ICONS = {
+      share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`,
+      copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>`,
+      chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>`,
+      mail: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>`,
+      check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg>`,
+    };
+
+    // ---------------- REMINDERS ----------------
+    async function loadReminders() {
+      state.remindersByUser = {};
+      try {
+        const list = await apiFetch("/reminders");
+        for (const r of (Array.isArray(list) ? list : [])) state.remindersByUser[Number(r.from_user_id)] = r;
+      } catch (_) {}
+    }
+
+    function reminderChipHtml(userId) {
+      const r = state.remindersByUser?.[Number(userId)];
+      if (!r) return "";
+      const title = r.note ? ` title="${escapeHtml(r.note)}"` : "";
+      return `<span class="reminder-chip"${title}>&#128276; Reminded you ${timeAgo(r.created_at)}</span>`;
+    }
+
+    function openRemindSheet(p) {
+      const amount = formatMoney(Math.abs(p.netCents));
+      const scope = scopeNames(p);
+      const message = `Hi ${p.name}, quick reminder from Debill: you owe me ${amount}${scope ? ` for ${scope}` : ""}. Thanks!`;
+      openSheet(`
+        ${sheetHead(`Remind ${p.name}`, `${escapeHtml(p.name)} owes you <span class="amt-pos">${amount}</span>${scope ? ` for ${escapeHtml(scope)}` : ""}`)}
+        <div class="sheet-label">Message</div>
+        <textarea id="remind-message" class="input-control light" maxlength="500">${escapeHtml(message)}</textarea>
+        <button id="remind-send" type="button" class="submit-btn">Send reminder in Debill</button>
+        <div id="remind-result"></div>
+        <div class="sheet-label" style="margin-top:18px;">Or send it yourself</div>
+        <div class="sheet-options">
+          ${navigator.share ? `<button type="button" class="sheet-option" data-opt="share">${ICONS.share}Share</button>` : ""}
+          <button type="button" class="sheet-option" data-opt="copy">${ICONS.copy}<span>Copy</span></button>
+          <a class="sheet-option" data-opt="whatsapp" target="_blank" rel="noopener">${ICONS.chat}WhatsApp</a>
+          <a class="sheet-option" data-opt="email">${ICONS.mail}Email</a>
+        </div>
+      `);
+      const box = document.getElementById("remind-message");
+      const text = () => box.value.trim();
+      const wa = sheetBody.querySelector('[data-opt="whatsapp"]');
+      const em = sheetBody.querySelector('[data-opt="email"]');
+      const syncLinks = () => {
+        wa.href = "https://wa.me/?text=" + encodeURIComponent(text());
+        em.href = "mailto:?subject=" + encodeURIComponent("Debill reminder") + "&body=" + encodeURIComponent(text());
+      };
+      syncLinks();
+      box.addEventListener("input", syncLinks);
+
+      document.getElementById("remind-send").addEventListener("click", async () => {
+        const btn = document.getElementById("remind-send");
+        const result = document.getElementById("remind-result");
+        btn.disabled = true;
+        btn.textContent = "Sending...";
+        result.innerHTML = "";
+        try {
+          await apiFetch("/reminders", {
+            method: "POST",
+            body: JSON.stringify({ to_user_id: p.id, amount_cents: Math.abs(p.netCents), note: text() }),
+          });
+          btn.remove();
+          result.innerHTML = `<div class="sheet-success">${ICONS.check}<div><strong>Reminder sent.</strong><br>${escapeHtml(p.name)} will see it on their Home screen next time they open Debill.</div></div>`;
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "Send reminder in Debill";
+          result.innerHTML = `<div class="sheet-error">${escapeHtml(err.message)}</div>`;
+        }
+      });
+
+      const copyBtn = sheetBody.querySelector('[data-opt="copy"]');
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(text());
+        } catch (_) {
+          box.select();
+          document.execCommand("copy");  // older browsers / non-HTTPS
+        }
+        copyBtn.classList.add("done");
+        copyBtn.querySelector("span").textContent = "Copied!";
+      });
+      const shareBtn = sheetBody.querySelector('[data-opt="share"]');
+      if (shareBtn) {
+        shareBtn.addEventListener("click", () => navigator.share({ title: "Debill reminder", text: text() }).catch(() => {}));
+      }
+    }
+
+    // ---------------- SETTLE UP (all groups at once) ----------------
+    // p: { id, name, netCents, scopes: [{ groupId, groupName, cents }] }, positive = they owe me.
+    function openSettleSheet(p, afterTarget = "home") {
+      const me = Number(state.user?.id);
+      const scopes = p.scopes.filter((sc) => sc.cents !== 0);
+      const net = scopes.reduce((a, sc) => a + sc.cents, 0);
+      const abs = Math.abs(net);
+      const mixed = scopes.some((sc) => sc.cents > 0) && scopes.some((sc) => sc.cents < 0);
+      const name = escapeHtml(p.name);
+
+      const label = net > 0 ? `${name} owes you` : net < 0 ? `You owe ${name}` : "You're even overall";
+      const amountClass = net > 0 ? "amt-pos" : net < 0 ? "amt-neg" : "amt-settled";
+      const rows = scopes.map((sc) => `
+        <div class="settle-row">
+          <div>
+            <div>${escapeHtml(sc.groupName)}</div>
+            <div class="settle-row-label">${sc.cents > 0 ? `${name} owes you` : `you owe ${name}`}</div>
+          </div>
+          <span class="${sc.cents > 0 ? "amt-pos" : "amt-neg"}">${formatMoney(Math.abs(sc.cents))}</span>
+        </div>`).join("");
+      const action = net < 0 ? `I paid ${p.name} ${formatMoney(abs)}`
+        : net > 0 ? `${p.name} paid me ${formatMoney(abs)}`
+        : "Even out the balances";
+      const note = (scopes.length > 1 ? `Covers all ${scopes.length} balances with ${name}, so each one ends at $0.00.` : `Records the payment, so the balance ends at $0.00.`)
+        + (mixed ? ` Balances in opposite directions cancel out, so only ${formatMoney(abs)} actually changes hands.` : "");
+      const reminder = net < 0 ? state.remindersByUser?.[p.id] : null;
+
+      openSheet(`
+        ${sheetHead(`Settle up with ${p.name}`)}
+        <div class="settle-amount">
+          <div class="settle-amount-label">${label}</div>
+          <div class="settle-amount-value ${amountClass}">${formatMoney(abs)}</div>
+          ${reminder ? reminderChipHtml(p.id) : ""}
+        </div>
+        ${scopes.length ? `<div class="settle-rows">${rows}</div>` : `<div class="empty-note">Nothing to settle with ${name}.</div>`}
+        ${scopes.length ? `<p class="settle-note">${note}</p>` : ""}
+        ${scopes.length ? `<button id="settle-confirm" type="button" class="submit-btn">${escapeHtml(action)}</button>` : ""}
+        <div id="settle-result"></div>
+        ${net !== 0 ? `<button id="settle-custom" type="button" class="link-btn sheet-link">${net < 0 ? "Pay a different amount" : "Record a different amount"}</button>` : ""}
+      `);
+
+      const custom = document.getElementById("settle-custom");
+      if (custom) {
+        custom.addEventListener("click", () => {
+          closeSheet();
+          payPeer(p, net < 0);
+        });
+      }
+
+      const confirm = document.getElementById("settle-confirm");
+      if (!confirm) return;
+      confirm.addEventListener("click", async () => {
+        const result = document.getElementById("settle-result");
+        confirm.disabled = true;
+        let done = 0;
+        try {
+          // One transfer per balance, each bringing that group (or the direct balance) to zero.
+          for (const sc of scopes) {
+            confirm.textContent = `Recording ${done + 1} of ${scopes.length}...`;
+            const iPay = sc.cents < 0;
+            await apiFetch("/transfers", {
+              method: "POST",
+              body: JSON.stringify({
+                group_id: sc.groupId ?? null,
+                from_user_id: iPay ? me : p.id,
+                to_user_id: iPay ? p.id : me,
+                amount_cents: Math.abs(sc.cents),
+                note: "Settle up",
+              }),
+            });
+            done += 1;
+          }
+          closeSheet();
+          await navigateTo(afterTarget);
+          showBanner(appBanner, `Settled up with ${p.name}.`, "info");
+        } catch (err) {
+          confirm.disabled = false;
+          confirm.textContent = action;
+          result.innerHTML = `<div class="sheet-error">${escapeHtml(err.message)}${done ? ` (${done} of ${scopes.length} balances were already recorded; reopen this to see what's left.)` : ""}</div>`;
+        }
+      });
+    }
+
+    async function openSettlePicker() {
+      openSheet(`${sheetHead("Settle up", "Choose who to settle with")}<div class="group-sub">Loading...</div>`);
+      const peers = (state.homePeers || await computePeerBalances())
+        .slice().sort((a, b) => Math.abs(b.netCents) - Math.abs(a.netCents) || a.name.localeCompare(b.name));
+      if (!peers.length) {
+        openSheet(`${sheetHead("Settle up")}<div class="empty-note">You're all settled up with everyone.</div>`);
+        return;
+      }
+      openSheet(`
+        ${sheetHead("Settle up", "Choose who to settle with")}
+        <div class="card-list">
+          ${peers.map((p, i) => `
+            <button type="button" class="group-item-card picker-row" data-pick="${i}">
+              <div class="group-avatar person ${p.netCents > 0 ? "owes-you" : "you-owe"}">${escapeHtml(initials(p.name))}</div>
+              <div class="group-meta">
+                <div class="group-name">${escapeHtml(p.name)}</div>
+                <div class="group-sub">${p.netCents > 0 ? "owes you" : "you owe"} for ${escapeHtml(scopeNames(p))}</div>
+              </div>
+              <span class="${p.netCents > 0 ? "amt-pos" : "amt-neg"}">${formatMoney(Math.abs(p.netCents))}</span>
+            </button>`).join("")}
+        </div>
+      `);
+      sheetBody.querySelectorAll("[data-pick]").forEach((btn) => {
+        btn.addEventListener("click", () => openSettleSheet(peers[Number(btn.dataset.pick)], "home"));
+      });
+    }
+
+    // ---------------- PAYMENTS HISTORY ----------------
+    let paymentsFilter = "all";
+
+    async function loadPaymentsData() {
+      try {
+        const list = await apiFetch(`/users/${state.user.id}/payments`);
+        state.payments = Array.isArray(list) ? list : [];
+      } catch (_) {
+        state.payments = state.payments || [];
+      }
+    }
+
+    function dayLabel(ts) {
+      const d = new Date(Number(ts) * 1000);
+      const today = new Date();
+      const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
+      const same = (a, b) => a.toDateString() === b.toDateString();
+      if (same(d, today)) return "Today";
+      if (same(d, yesterday)) return "Yesterday";
+      return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+    }
+
+    // Turns raw transfers into history entries. A "Settle up" records one transfer
+    // per group behind the scenes; those (same two people, within two minutes)
+    // are merged into one entry showing the money that actually changed hands.
+    function paymentEntries(list) {
+      const me = Number(state.user?.id);
+      const entries = [];
+      for (const t of list || []) {
+        const received = Number(t.to_user_id) === me;
+        const otherId = received ? Number(t.from_user_id) : Number(t.to_user_id);
+        const other = received ? t.from_username : t.to_username;
+        const signed = (received ? 1 : -1) * Number(t.amount_cents || 0);
+        const where = t.group_name || "Direct";
+        const last = entries[entries.length - 1];
+        if (t.note === "Settle up" && last && last.settle && last.otherId === otherId &&
+            Math.abs(Number(last.created_at) - Number(t.created_at)) <= 120) {
+          last.net += signed;
+          last.parts.push(where);
+          continue;
+        }
+        entries.push({
+          otherId, other, net: signed, created_at: t.created_at,
+          settle: t.note === "Settle up", parts: [where], note: t.note || "",
+        });
+      }
+      return entries.filter((e) => e.net !== 0 || e.settle);
+    }
+
+    function paymentRowHtml(e) {
+      const received = e.net > 0;
+      const even = e.net === 0;
+      const time = new Date(Number(e.created_at) * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      const title = even ? `Evened out with ${escapeHtml(e.other)}`
+        : received ? `${escapeHtml(e.other)} paid you` : `You paid ${escapeHtml(e.other)}`;
+      const detail = e.settle
+        ? `Settle up &middot; ${escapeHtml(e.parts.join(", "))}`
+        : `${escapeHtml(e.parts[0])}${e.note ? ` &middot; ${escapeHtml(e.note)}` : ""}`;
+      return `
+        <div class="group-item-card payment-card">
+          <div class="group-avatar person ${received || even ? "owes-you" : "you-owe"}">${escapeHtml(initials(e.other || "?"))}</div>
+          <div class="group-meta">
+            <div class="group-name">${title}</div>
+            <div class="group-sub">${detail} &middot; ${time}</div>
+          </div>
+          <div class="payment-amt ${even ? "amt-settled" : received ? "amt-pos" : "amt-neg"}">${even ? "" : received ? "+" : "&minus;"}${formatMoney(Math.abs(e.net))}</div>
+        </div>`;
+    }
+
+    function renderHomePayments() {
+      const el = document.getElementById("home-payments-list");
+      const latest = paymentEntries(state.payments).slice(0, 3);
+      el.innerHTML = latest.length
+        ? latest.map(paymentRowHtml).join("")
+        : `<div class="empty-note">No payments yet. Settle up with someone to see them here.</div>`;
+    }
+
+    async function loadPaymentsPage() {
+      document.getElementById("payments-list").innerHTML = `<div class="group-sub">Loading...</div>`;
+      await loadPaymentsData();
+      renderPayments();
+    }
+
+    function renderPayments() {
+      const all = paymentEntries(state.payments);
+      const received = all.filter((e) => e.net > 0);
+      const sent = all.filter((e) => e.net < 0);
+      const sum = (arr) => arr.reduce((a, e) => a + Math.abs(e.net), 0);
+      document.getElementById("payments-summary").innerHTML = `
+        <div><div class="label">Received</div><div class="value amt-pos">${formatMoney(sum(received))}</div></div>
+        <div><div class="label">Sent</div><div class="value amt-neg">${formatMoney(sum(sent))}</div></div>`;
+      document.querySelectorAll(".payments-tabs .seg-tab").forEach((t) => t.classList.toggle("active", t.dataset.filter === paymentsFilter));
+
+      const shown = paymentsFilter === "received" ? received : paymentsFilter === "sent" ? sent : all;
+      const list = document.getElementById("payments-list");
+      if (!shown.length) {
+        list.innerHTML = `<div class="empty-note">${paymentsFilter === "received" ? "Nobody has paid you yet." : paymentsFilter === "sent" ? "You haven't paid anyone yet." : "No payments yet."}</div>`;
+        return;
+      }
+      let html = "";
+      let lastDay = "";
+      for (const t of shown) {
+        const day = dayLabel(t.created_at);
+        if (day !== lastDay) {
+          html += `<div class="payment-day">${escapeHtml(day)}</div>`;
+          lastDay = day;
+        }
+        html += paymentRowHtml(t);
+      }
+      list.innerHTML = html;
+    }
+
+    document.querySelectorAll(".payments-tabs .seg-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        paymentsFilter = tab.dataset.filter;
+        renderPayments();
+      });
     });
     document.getElementById("home-see-all").addEventListener("click", () => navigateTo("groups"));
     // Scan from Home: keep the photo, open Add expense, and scan it there.
@@ -3937,7 +4686,7 @@
       if (!state.groups.length) {
         try { await refreshGroups(); } catch (_) {}
       }
-      const peers = await computePeerBalances();
+      const [peers] = await Promise.all([computePeerBalances(), loadReminders()]);
       const owed = peers.filter((p) => p.netCents > 0).reduce((a, p) => a + p.netCents, 0);
       const owe = peers.filter((p) => p.netCents < 0).reduce((a, p) => a - p.netCents, 0);
       document.getElementById("friends-owed-total").textContent = formatMoney(owed);
@@ -3970,17 +4719,27 @@
           : r.netCents < 0
           ? `<span class="amt-neg">${formatMoney(-r.netCents)}</span>`
           : `<span class="amt-settled">$0.00</span>`;
+        const tappable = r.netCents !== 0;
         return `
-          <div class="group-item-card friend-card" style="cursor:default;">
+          <div class="group-item-card friend-card ${tappable ? "tappable" : ""}" ${tappable ? `data-friend="${r.id}" role="button" tabindex="0"` : 'style="cursor:default;"'}>
             <div class="group-avatar">${escapeHtml(initials(r.name))}</div>
             <div class="group-meta">
               <div class="group-name">${escapeHtml(r.name)}</div>
               <div class="group-sub friend-sub">${sub}</div>
+              ${r.netCents < 0 ? reminderChipHtml(r.id) : ""}
             </div>
             <div class="friend-amt">${amt}</div>
           </div>
         `;
       }).join("");
+
+      // Tap someone with an open balance to settle up across all groups.
+      list.querySelectorAll("[data-friend]").forEach((card) => {
+        const row = rows.find((r) => r.id === Number(card.dataset.friend));
+        const go = () => openSettleSheet(row, "friends");
+        card.addEventListener("click", go);
+        card.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+      });
     }
 
     // ---------------- SHORTCUT ADD EXPENSE PAGE ----------------

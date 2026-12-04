@@ -1,5 +1,6 @@
 #pragma once
 
+#include "data/methods/reminder/reminder_methods.hpp"
 #include "data/methods/bill/bill_methods.hpp"
 #include "data/methods/friend/friend_methods.hpp"
 #include "data/methods/group/group_methods.hpp"
@@ -59,6 +60,18 @@ public:
     ServiceResult<int64_t> authenticateToken(const std::string& token);
     ServiceResult<bool> logoutToken(const std::string& token);
     bool isMemberOfGroup(int64_t group_id, int64_t user_id);
+
+    // Reminders ("you owe me") sent inside the app.
+    static constexpr int kReminderCooldownSeconds = 60 * 60;
+    static constexpr int kReminderVisibleSeconds = 7 * 24 * 60 * 60;
+    // Only to people you share a group with or are friends with; at most one
+    // per person per kReminderCooldownSeconds (Conflict otherwise).
+    ServiceResult<int64_t> sendReminder(int64_t from_user_id, int64_t to_user_id,
+                                        int64_t amount_cents, const std::string& note);
+    // Newest reminder from each person in the last week.
+    ServiceResult<std::vector<data::Reminder>> getRecentReminders(int64_t user_id);
+    // All payments the user sent or received, newest first, with names.
+    ServiceResult<std::vector<data::PaymentRecord>> getPayments(int64_t user_id, int64_t limit = 200);
 
     struct BillDetails {
         data::Bill bill;

@@ -134,3 +134,17 @@ CREATE INDEX IF NOT EXISTS idx_transfers_group_pair ON transfers(group_id, from_
 CREATE INDEX IF NOT EXISTS idx_bills_direct         ON bills(payer_id, created_at) WHERE group_id IS NULL;
 CREATE INDEX IF NOT EXISTS idx_charges_direct_pair  ON charges(borrower_id, lender_id) WHERE group_id IS NULL;
 CREATE INDEX IF NOT EXISTS idx_transfers_direct_pair ON transfers(from_user_id, to_user_id) WHERE group_id IS NULL;
+
+-- "Remind" nudges sent inside the app (one per sender/recipient per hour).
+CREATE TABLE IF NOT EXISTS reminders (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_user_id INTEGER NOT NULL,
+    to_user_id   INTEGER NOT NULL,
+    amount_cents INTEGER NOT NULL DEFAULT 0 CHECK (amount_cents >= 0),
+    note         TEXT    NOT NULL DEFAULT '',
+    created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+    FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (to_user_id)   REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_reminders_to ON reminders(to_user_id, created_at);

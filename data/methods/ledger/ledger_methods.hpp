@@ -45,6 +45,16 @@ bool transferExists(sqlite3* db, int64_t transfer_id);
 std::optional<Transfer> getTransferById(sqlite3* db, int64_t transfer_id);
 std::vector<Transfer> listGroupTransfers(sqlite3* db, int64_t group_id);
 std::vector<Transfer> listDirectTransfersForUser(sqlite3* db, int64_t user_id);
+
+// Every transfer the user sent or received (all groups and direct), newest
+// first, with the people's usernames and the group's name for display.
+struct PaymentRecord {
+    Transfer transfer;
+    std::string from_username;
+    std::string to_username;
+    std::string group_name;  // empty for direct (non-group) payments
+};
+std::vector<PaymentRecord> listPaymentsForUser(sqlite3* db, int64_t user_id, int64_t limit);
 std::vector<Transfer> listPairTransfers(sqlite3* db,
                                         std::optional<int64_t> group_id,
                                         int64_t user_a_id,

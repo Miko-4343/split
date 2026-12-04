@@ -544,6 +544,59 @@ ServiceResult<bool> SplitService::logoutToken(const std::string& token) {
     return makeOk(true);
 }
 
+ServiceResult<int64_t> SplitService::sendReminder(int64_t from_user_id, int64_t to_user_id,
+                                                  int64_t amount_cents, const std::string& note) {
+    if (!db_) {
+        return makeErr<int64_t>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (from_user_id <= 0 || to_user_id <= 0 || amount_cents < 0 || note.size() > 500) {
+        return makeErr<int64_t>(ServiceStatus::InvalidInput, "Invalid reminder");
+    }
+    if (from_user_id == to_user_id) {
+        return makeErr<int64_t>(ServiceStatus::InvalidInput, "You can't remind yourself");
+    }
+    auto to_user = data::getUserById(db_, to_user_id);
+    if (!to_user) {
+        return makeErr<int64_t>(ServiceStatus::NotFound, "User not found");
+    }
+    if (!data::usersShareGroup(db_, from_user_id, to_user_id) &&
+        !data::areFriends(db_, from_user_id, to_user_id)) {
+        return makeErr<int64_t>(ServiceStatus::Forbidden,
+                                "You can only remind people you share a group with or are friends with");
+    }
+    const int64_t now = static_cast<int64_t>(std::time(nullptr));
+    if (auto last = data::lastReminderAt(db_, from_user_id, to_user_id);
+        last && now - *last < kReminderCooldownSeconds) {
+        const int64_t mins = (kReminderCooldownSeconds - (now - *last) + 59) / 60;
+        return makeErr<int64_t>(ServiceStatus::Conflict,
+                                "You already reminded " + to_user->username + " recently. Try again in " +
+                                    std::to_string(mins) + (mins == 1 ? " minute." : " minutes."));
+    }
+    auto id = data::createReminder(db_, from_user_id, to_user_id, amount_cents, note);
+    if (!id) {
+        return makeErr<int64_t>(ServiceStatus::DatabaseError, "Failed to send the reminder");
+    }
+    return makeOk(*id);
+}
+
+ServiceResult<std::vector<data::Reminder>> SplitService::getRecentReminders(int64_t user_id) {
+    if (!db_) {
+        return makeErr<std::vector<data::Reminder>>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    const int64_t since = static_cast<int64_t>(std::time(nullptr)) - kReminderVisibleSeconds;
+    return makeOk(data::listRecentRemindersTo(db_, user_id, since));
+}
+
+ServiceResult<std::vector<data::PaymentRecord>> SplitService::getPayments(int64_t user_id, int64_t limit) {
+    if (!db_) {
+        return makeErr<std::vector<data::PaymentRecord>>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    if (!data::userExists(db_, user_id)) {
+        return makeErr<std::vector<data::PaymentRecord>>(ServiceStatus::NotFound, "User not found");
+    }
+    return makeOk(data::listPaymentsForUser(db_, user_id, limit > 0 ? limit : 200));
+}
+
 bool SplitService::isMemberOfGroup(int64_t group_id, int64_t user_id) {
     if (!db_ || group_id <= 0 || user_id <= 0) {
         return false;
