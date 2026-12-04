@@ -716,15 +716,14 @@ int runServer(const ServerConfig& config) {
         split::service::OcrConfig ocr_cfg;
         ocr_cfg.tesseract_path = config.tesseract_path;
         ocr_cfg.language = config.ocr_lang;
-        auto ocr = split::service::runTesseract(image, ocr_cfg);
-        if (!ocr.ok) {
+        auto scan = split::service::scanReceiptImage(image, ocr_cfg);
+        if (!scan.ok) {
             setCorsHeaders(res);
             res.status = 502;
-            res.set_content(json{{"error", ocr.error}}.dump(), "application/json");
+            res.set_content(json{{"error", scan.error}}.dump(), "application/json");
             return;
         }
-
-        auto scanned = split::service::parseReceiptText(ocr.text);
+        const auto& scanned = scan.receipt;
         json items = json::array();
         for (const auto& it : scanned.items) {
             items.push_back({{"name", it.name}, {"price_cents", it.price_cents}});

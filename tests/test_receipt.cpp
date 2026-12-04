@@ -88,6 +88,62 @@ void testDatesAndPhonesAreNotPrices() {
     assert(r.items.empty());
 }
 
+void testUkPubReceipt() {
+    // Quantity column, "=" before prices, zero-price lines, a voucher bigger than the
+    // item above it, a category summary block, and "VAT Total" before the real total.
+    auto r = parseReceiptText(
+        "MOAOrderPad 19919\n"
+        "Jen                11 Apr 2025 18:25\n"
+        "Table: 23 c: 2         ORDER #: 4706\n"
+        "2    ULSD Sugar Free      =    8.20\n"
+        "]    Chd MW Carvery       =    6.99\n"
+        "}    Midweek Carvery      = 10.79\n"
+        "1    Childs Ice Cream     =    2.00\n"
+        "1    Rewards Card         =    0.00\n"
+        "1    TBY KEF£1            =    0.00\n"
+        "     TBY KEF£1 1P         =   -§,99\n"   // OCR misread of -5,99
+        "Product Group Summary\n"
+        "Wet                          8.20\n"
+        "Food And Drink              13.79\n"
+        "20% VAT Net                 18.32\n"
+        "20% VAT                      3.67\n"
+        "20% VAT Total               21.98\n"   // misread; the real total wins
+        "Total              £21.99\n");
+    assert(r.items.size() == 4);
+    assert(r.items[0].name == "ULSD Sugar Free");
+    assert(r.items[1].name == "Chd MW Carvery");
+    assert(r.items[2].name == "Midweek Carvery");
+    assert(r.items[3].name == "Childs Ice Cream");
+    assert(r.total_cents && *r.total_cents == 2199);
+    // 27.98 of items minus the 5.99 voucher, spread proportionally.
+    assert(r.items_sum_cents == 2199);
+    for (const auto& it : r.items) assert(it.price_cents > 0);
+    assert(r.warnings.size() == 1);  // only the "discount was spread" note
+}
+
+void testTotalOnNextLine() {
+    auto r = parseReceiptText(
+        "Soup            4.50\n"
+        "Bread           1.50\n"
+        "TOTAL\n"
+        "£6.00\n"
+        "Cash           10.00\n");
+    assert(r.items.size() == 2);
+    assert(r.total_cents && *r.total_cents == 600);
+    assert(r.warnings.empty());
+}
+
+void testOrderSummaryHeading() {
+    // A "summary" heading before any items must not hide them.
+    auto r = parseReceiptText(
+        "Order summary\n"
+        "Burger          9.00\n"
+        "Fries           3.00\n"
+        "Total          12.00\n");
+    assert(r.items.size() == 2);
+    assert(r.warnings.empty());
+}
+
 void testEmpty() {
     auto r = parseReceiptText("");
     assert(r.items.empty());
@@ -102,6 +158,9 @@ int main() {
     testSlovenianReceipt();
     testThousandsAndNoTotal();
     testDatesAndPhonesAreNotPrices();
+    testUkPubReceipt();
+    testTotalOnNextLine();
+    testOrderSummaryHeading();
     testEmpty();
     std::cout << "test_receipt: all tests passed\n";
     return 0;

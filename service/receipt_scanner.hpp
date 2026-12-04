@@ -31,6 +31,9 @@ struct OcrConfig {
     std::string tesseract_path = "tesseract";  // looked up on PATH
     std::string language = "eng";              // e.g. "eng", "eng+slv", "kor"
     int timeout_seconds = 30;
+    // Clean up the photo with ImageMagick first (upscale, remove shadows).
+    // Skipped with a warning if ImageMagick is not installed.
+    bool preprocess = true;
 };
 
 struct OcrResult {
@@ -39,8 +42,19 @@ struct OcrResult {
     std::string error;
 };
 
-// Runs the Tesseract CLI on raw image bytes (PNG, JPEG, ...) and returns the
-// recognised text. Does not go through a shell.
+// Runs the Tesseract CLI on raw image bytes (PNG, JPEG, ...) as-is and returns
+// the recognised text. No shell is used.
 OcrResult runTesseract(const std::string& image_bytes, const OcrConfig& config);
+
+struct ScanResult {
+    bool ok = false;
+    std::string error;
+    ScannedReceipt receipt;
+};
+
+// Full pipeline for a receipt photo: ImageMagick cleanup (if installed and
+// enabled), Tesseract, then parseReceiptText. Tries up to three cleanup
+// settings and keeps the reading whose items best match the printed total.
+ScanResult scanReceiptImage(const std::string& image_bytes, const OcrConfig& config);
 
 }  // namespace split::service
