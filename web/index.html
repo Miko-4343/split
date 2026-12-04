@@ -2,31 +2,59 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPLIT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Debill</title>
+  <meta name="theme-color" content="#97c8ac" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
+    /* ================================================================
+       Debill design system
+       Mobile first. On wider screens the app sits in a phone-width
+       column so it keeps the same layout as on a phone.
+       ================================================================ */
     :root {
-      --bg-sage: #92c4a3;
-      --bg-app: #f4f6f5;
+      /* palette */
+      --mint: #97c8ac;            /* top bands (login, profile) */
+      --mint-soft: #e5f1eb;       /* tinted panels */
+      --mint-active: #9cd3b5;     /* active nav icon */
+      --green: #1f6b52;           /* primary buttons, brand */
+      --green-dark: #17543f;
+      --green-text: #1f9a57;      /* "you are owed" amounts */
+      --heading: #3c5a50;         /* form headings */
+      --red: #d7263d;             /* "you owe" amounts */
+      --red-dark: #b81f33;
+      --red-soft: #fdecef;
+
+      --bg: #eef2f5;              /* page background */
       --surface: #ffffff;
-      --sheet-bg: #f1f2f3;
-      --input-bg: #e3e4e6;
-      --text-main: #16181a;
-      --text-muted: #5f656d;
-      --placeholder: #8d9198;
-      --btn-black: #0f0f11;
-      --btn-black-hover: #24262b;
-      --accent-green: #1f8a5b;
-      --accent-green-dark: #166a45;
-      --accent-green-soft: #e6f4ed;
-      --danger-red: #d93848;
-      --danger-soft: #fdecef;
-      --border: #e5e8eb;
-      --nav-bg: #171a1c;
-      --nav-inactive: #7b828a;
-      --nav-active: #56c28b;
-      --radius-pill: 18px;
-      --radius-card: 18px;
+      --sheet: #f0f0f0;           /* login sheet */
+      --input-auth: #e2e2e2;      /* login inputs */
+      --input: #f1f4f7;           /* inputs inside the app */
+      --border: #e4e8ec;
+      --text: #1a1c1e;
+      --text-muted: #6b7178;
+      --placeholder: #9ba1a8;
+      --black: #050505;
+
+      --nav-bg: #1b1f23;
+      --nav-icon: #8a929a;
+      --nav-plus: #9aa3ab;
+
+      /* type */
+      --font-ui: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+
+      /* shape */
+      --radius-pill: 24px;
+      --radius-card: 22px;
+      --radius-field: 14px;
+      --shadow-card: 0 2px 10px rgba(16, 24, 32, 0.06);
+      --shadow-lift: 0 8px 22px rgba(16, 24, 32, 0.10);
+
+      --app-width: 480px;
+      --nav-height: 76px;
     }
 
     * {
@@ -37,10 +65,15 @@
 
     html, body {
       min-height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: var(--text-main);
-      background-color: var(--bg-sage);
+      font-family: var(--font-ui);
+      color: var(--text);
+      background-color: var(--bg);
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
     }
 
     .hidden {
@@ -52,7 +85,7 @@
       position: relative;
       min-height: 100dvh;
       width: 100%;
-      background-color: var(--bg-sage);
+      background-color: var(--mint);
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
@@ -61,33 +94,32 @@
 
     .auth-sheet {
       width: 100%;
-      min-height: 76dvh;
-      background-color: var(--sheet-bg);
+      min-height: 78dvh;
+      background-color: var(--sheet);
       border-top-left-radius: 36px;
       border-top-right-radius: 36px;
-      padding: 40px 28px 44px;
+      padding: 34px 28px 44px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.08);
     }
 
     .brand-title {
-      font-size: 26px;
+      font-size: 28px;
       font-weight: 500;
-      letter-spacing: 0.06em;
-      color: #4f5258;
+      letter-spacing: 0.02em;
+      color: #5a5d61;
       text-transform: uppercase;
-      margin-bottom: 34px;
+      margin-bottom: 30px;
       user-select: none;
     }
 
     .auth-form {
       width: 100%;
-      max-width: 360px;
+      max-width: 340px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     .field-group {
@@ -97,26 +129,36 @@
 
     .input-control {
       width: 100%;
-      height: 54px;
+      height: 48px;
       border: 1px solid transparent;
       border-radius: var(--radius-pill);
-      background-color: var(--input-bg);
+      background-color: var(--input-auth);
       padding: 0 20px;
       font-size: 16px;
-      color: var(--text-main);
+      color: var(--text);
       outline: none;
       transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
 
     .input-control.light {
-      background-color: var(--surface);
-      border-color: var(--border);
-      border-radius: 14px;
+      background-color: var(--input);
+      border-color: transparent;
+      border-radius: var(--radius-field);
       height: 48px;
+      padding: 0 16px;
+    }
+
+    select.input-control {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 40px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7178' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
     }
 
     .input-control.has-toggle {
-      padding-right: 48px;
+      padding-right: 52px;
     }
 
     .input-control::placeholder {
@@ -125,14 +167,14 @@
     }
 
     .input-control:focus {
-      background-color: #dcdde0;
-      box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.16);
+      background-color: #dadada;
+      box-shadow: 0 0 0 2px rgba(5, 5, 5, 0.12);
     }
 
     .input-control.light:focus {
       background-color: var(--surface);
-      border-color: var(--accent-green);
-      box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.14);
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(31, 107, 82, 0.14);
     }
 
     .toggle-visibility {
@@ -144,7 +186,7 @@
       height: 36px;
       border: none;
       background: transparent;
-      color: #5a5d63;
+      color: #5a5d61;
       display: grid;
       place-items: center;
       cursor: pointer;
@@ -154,10 +196,10 @@
     .submit-btn {
       margin-top: 8px;
       width: 100%;
-      height: 52px;
+      height: 48px;
       border: none;
       border-radius: var(--radius-pill);
-      background-color: var(--btn-black);
+      background-color: var(--black);
       color: #ffffff;
       font-size: 16px;
       font-weight: 500;
@@ -165,35 +207,65 @@
       transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.08s ease;
     }
 
-    .submit-btn.green {
-      background-color: var(--accent-green);
+    .submit-btn:active:not(:disabled) {
+      transform: scale(0.985);
     }
 
-    .submit-btn.green:hover:not(:disabled) {
-      background-color: var(--accent-green-dark);
+    /* Inside the app, buttons are the softer rounded rectangles from the designs. */
+    .app-shell .submit-btn {
+      border-radius: var(--radius-field);
+      background-color: var(--green);
     }
 
-    .submit-btn.secondary {
+    .submit-btn.green,
+    .app-shell .submit-btn.green {
+      background-color: var(--green);
+    }
+
+    .submit-btn.green:hover:not(:disabled),
+    .app-shell .submit-btn:hover:not(:disabled) {
+      background-color: var(--green-dark);
+    }
+
+    .submit-btn.secondary,
+    .app-shell .submit-btn.secondary {
       background-color: var(--surface);
-      color: var(--text-main);
+      color: var(--text);
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
     }
 
-    .submit-btn.danger {
-      background-color: var(--danger-red);
+    /* Destructive actions are outlined so they never outweigh the main action... */
+    .submit-btn.danger,
+    .app-shell .submit-btn.danger {
+      background-color: var(--surface);
+      color: var(--red);
+      border: 1.5px solid var(--red);
+    }
+
+    /* ...except the final "yes, really" confirmation. */
+    .confirm-box .submit-btn.danger {
+      background-color: var(--red);
       color: #ffffff;
+      border: none;
     }
 
     .submit-btn:hover:not(:disabled) {
-      background-color: var(--btn-black-hover);
+      background-color: #26282b;
     }
 
-    .submit-btn.secondary:hover:not(:disabled) {
-      background-color: #eef1f0;
+    .submit-btn.secondary:hover:not(:disabled),
+    .app-shell .submit-btn.secondary:hover:not(:disabled) {
+      background-color: #f6f8f9;
     }
 
-    .submit-btn.danger:hover:not(:disabled) {
-      background-color: #bc2b39;
+    .submit-btn.danger:hover:not(:disabled),
+    .app-shell .submit-btn.danger:hover:not(:disabled) {
+      background-color: var(--red-soft);
+    }
+
+    .confirm-box .submit-btn.danger:hover:not(:disabled) {
+      background-color: var(--red-dark);
     }
 
     .submit-btn:disabled {
@@ -202,28 +274,28 @@
     }
 
     .switch-link-wrap {
-      margin-top: 20px;
+      margin-top: 14px;
       text-align: center;
     }
 
     .switch-link-btn {
       border: none;
       background: transparent;
-      color: var(--text-muted);
-      font-family: Georgia, "Times New Roman", serif;
+      color: #3a3d41;
+      font-family: var(--font-serif);
       font-size: 15px;
       cursor: pointer;
       padding: 6px 10px;
     }
 
     .switch-link-btn:hover {
-      color: var(--text-main);
+      color: var(--text);
       text-decoration: underline;
     }
 
     .banner {
       width: 100%;
-      border-radius: 14px;
+      border-radius: var(--radius-field);
       padding: 12px 14px;
       font-size: 14px;
       line-height: 1.4;
@@ -231,62 +303,43 @@
     }
 
     .banner.error {
-      background-color: var(--danger-soft);
-      color: #991b1b;
+      background-color: var(--red-soft);
+      color: #991b2b;
     }
 
     .banner.info {
-      background-color: var(--accent-green-soft);
-      color: #145c3c;
-    }
-
-    @media (min-width: 768px) {
-      .auth-screen {
-        justify-content: center;
-        align-items: center;
-        padding: 32px;
-      }
-
-      .auth-sheet {
-        min-height: auto;
-        width: 100%;
-        max-width: 440px;
-        border-radius: 32px;
-        padding: 44px 36px 40px;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
-      }
+      background-color: var(--mint-soft);
+      color: #145c40;
     }
 
     /* ---------------- APP SHELL ---------------- */
     .app-shell {
       min-height: 100dvh;
       width: 100%;
-      background-color: var(--bg-app);
+      background-color: var(--bg);
       display: flex;
       flex-direction: column;
-      padding-bottom: 84px;
+      padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
     }
 
     .app-main {
       width: 100%;
-      max-width: 680px;
       margin: 0 auto;
-      padding: 18px 16px 28px;
+      padding: 20px 16px 28px;
       flex: 1;
     }
 
     .top-header {
       background-color: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 16px;
+      padding: 16px 20px 14px;
+      padding-top: calc(16px + env(safe-area-inset-top, 0px));
       position: sticky;
       top: 0;
       z-index: 20;
+      box-shadow: 0 1px 0 var(--border);
     }
 
     .top-header-inner {
-      max-width: 680px;
-      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -294,21 +347,37 @@
     }
 
     .page-title {
-      font-size: 23px;
+      font-size: 24px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
+      color: var(--text);
     }
 
     .page-subtitle {
-      font-size: 13px;
+      font-family: var(--font-serif);
+      font-size: 14px;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    /* Profile: mint band behind the header, as in the design. */
+    .app-shell[data-view="profile"] .top-header {
+      background-color: var(--mint);
+      box-shadow: none;
+      padding-top: calc(28px + env(safe-area-inset-top, 0px));
+      padding-bottom: 18px;
+    }
+
+    .app-shell[data-view="profile"] .page-title {
+      font-size: 16px;
+      font-weight: 400;
+      color: #2c3a34;
     }
 
     .icon-btn {
       border: none;
       background: transparent;
-      color: var(--text-main);
+      color: var(--text);
       border-radius: 12px;
       cursor: pointer;
       display: inline-flex;
@@ -324,30 +393,30 @@
     }
 
     .add-circle-btn {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: none;
-      background-color: var(--accent-green);
+      background-color: var(--green);
       color: #ffffff;
-      font-size: 24px;
+      font-size: 26px;
       line-height: 1;
       display: grid;
       place-items: center;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(31, 138, 91, 0.25);
+      box-shadow: 0 6px 14px rgba(31, 107, 82, 0.30);
     }
 
     .add-group-bar-btn {
       width: 100%;
-      margin-top: 12px;
-      height: 46px;
-      border-radius: 14px;
-      border: 1px dashed #9fb5aa;
+      margin-top: 14px;
+      height: 48px;
+      border-radius: var(--radius-field);
+      border: 1.5px dashed #a9c4b6;
       background-color: var(--surface);
-      color: var(--text-main);
+      color: var(--green);
       font-size: 15px;
-      font-weight: 600;
+      font-weight: 500;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -356,19 +425,18 @@
     }
 
     .add-group-bar-btn:hover {
-      background-color: var(--accent-green-soft);
-      border-color: var(--accent-green);
-      color: var(--accent-green);
+      background-color: var(--mint-soft);
+      border-color: var(--green);
     }
 
     .total-balance-card {
       width: 100%;
-      border-radius: 22px;
-      padding: 22px 20px;
-      background: linear-gradient(135deg, #277d59 0%, #3d7569 55%, #7c8c90 100%);
+      border-radius: var(--radius-card);
+      padding: 26px 22px;
+      background: linear-gradient(160deg, #237a5b 0%, #3f7b6c 45%, #8a9aa0 100%);
       color: #ffffff;
       cursor: pointer;
-      box-shadow: 0 10px 24px rgba(23, 46, 39, 0.14);
+      box-shadow: 0 12px 26px rgba(31, 107, 82, 0.22);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -378,40 +446,43 @@
     }
 
     .total-balance-label {
-      font-size: 14px;
-      opacity: 0.92;
-      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0.9;
+      margin-bottom: 8px;
     }
 
     .total-balance-amount {
       font-size: 34px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
     }
 
     .balance-pill {
       background-color: rgba(255, 255, 255, 0.22);
       color: #ffffff;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 16px;
       border-radius: 999px;
       white-space: nowrap;
     }
 
     .section-heading {
       text-align: center;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 500;
       color: var(--text-muted);
-      margin: 22px 0 14px;
+      margin: 24px 0 14px;
     }
 
     .section-heading.left {
       text-align: left;
-      margin: 18px 0 10px;
-      font-weight: 600;
-      color: var(--text-main);
+      margin: 22px 0 12px;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
     }
 
     .card-list {
@@ -425,32 +496,38 @@
       background-color: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-card);
-      padding: 15px 16px;
+      padding: 18px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
       cursor: pointer;
       text-align: left;
+      box-shadow: var(--shadow-card);
       transition: transform 0.08s ease, box-shadow 0.15s ease;
+      color: var(--text);
     }
 
-    .group-item-card:hover {
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+    @media (hover: hover) {
+      .group-item-card:hover {
+        box-shadow: var(--shadow-lift);
+      }
     }
 
     .group-item-card:active {
-      transform: scale(0.992);
+      transform: scale(0.99);
     }
 
+    /* Initials, set plainly in brand green like the designs. */
     .group-avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background-color: var(--accent-green-soft);
-      color: var(--accent-green);
-      font-weight: 700;
-      font-size: 16px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background-color: transparent;
+      color: var(--green);
+      font-weight: 500;
+      font-size: 18px;
+      letter-spacing: 0.02em;
       display: grid;
       place-items: center;
       flex-shrink: 0;
@@ -469,9 +546,10 @@
     }
 
     .group-name {
+      font-family: var(--font-serif);
       font-size: 17px;
-      font-weight: 600;
-      color: var(--text-main);
+      font-weight: 700;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -483,14 +561,20 @@
       margin-top: 3px;
     }
 
+    /* Status lines under names use the serif, as in the group and friend lists. */
+    .group-item-card .group-sub {
+      font-family: var(--font-serif);
+      color: #3e4348;
+    }
+
     .amt-pos {
-      color: var(--accent-green);
-      font-weight: 600;
+      color: var(--green-text);
+      font-weight: 700;
     }
 
     .amt-neg {
-      color: var(--danger-red);
-      font-weight: 600;
+      color: var(--red);
+      font-weight: 700;
     }
 
     .amt-excluded {
@@ -503,8 +587,9 @@
       background-color: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-card);
-      padding: 18px;
+      padding: 20px;
       margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
     }
 
     .detail-title-row {
@@ -516,7 +601,8 @@
     }
 
     .detail-group-title {
-      font-size: 22px;
+      font-family: var(--font-serif);
+      font-size: 24px;
       font-weight: 700;
     }
 
@@ -531,8 +617,8 @@
       min-width: 195px;
       background-color: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+      border-radius: var(--radius-field);
+      box-shadow: var(--shadow-lift);
       padding: 6px;
       z-index: 40;
       display: flex;
@@ -547,42 +633,45 @@
       border-radius: 10px;
       font-size: 14px;
       font-weight: 500;
-      color: var(--text-main);
+      color: var(--text);
       cursor: pointer;
     }
 
     .dropdown-item:hover {
-      background-color: var(--bg-app);
+      background-color: var(--bg);
     }
 
     .dropdown-item.danger {
-      color: var(--danger-red);
+      color: var(--red);
     }
 
     .group-balance-btn {
-      margin-top: 12px;
+      margin-top: 14px;
       width: 100%;
-      border: 1px solid var(--border);
-      background-color: var(--bg-app);
-      border-radius: 14px;
-      padding: 13px 14px;
+      border: none;
+      background-color: var(--mint-soft);
+      border-radius: var(--radius-field);
+      padding: 14px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       cursor: pointer;
       font-size: 15px;
       text-align: left;
+      color: var(--text);
     }
 
     .expense-square {
       background-color: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 15px 16px;
+      border-radius: 18px;
+      padding: 16px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      box-shadow: var(--shadow-card);
+      color: var(--text);
     }
 
     .expense-square.clickable {
@@ -591,19 +680,22 @@
       text-align: left;
     }
 
-    .expense-square.clickable:hover {
-      border-color: var(--accent-green);
+    @media (hover: hover) {
+      .expense-square.clickable:hover {
+        border-color: var(--mint);
+        box-shadow: var(--shadow-lift);
+      }
     }
 
     .expense-name {
       font-size: 16px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .expense-payer {
       font-size: 13px;
       color: var(--text-muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .expense-amt {
@@ -617,15 +709,25 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 16px;
+      margin-top: 18px;
+    }
+
+    .detail-actions-row .submit-btn:not(.green) {
+      background-color: var(--surface);
+      color: var(--green);
+      border: 1.5px solid var(--green);
+    }
+
+    .detail-actions-row .submit-btn:not(.green):hover:not(:disabled) {
+      background-color: var(--mint-soft);
     }
 
     .segmented-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      background-color: #e6e9e8;
+      background-color: #e9eced;
       padding: 4px;
-      border-radius: 14px;
+      border-radius: var(--radius-field);
       margin-bottom: 14px;
     }
 
@@ -636,36 +738,52 @@
     .seg-tab {
       border: none;
       background: transparent;
-      padding: 10px 8px;
+      padding: 11px 8px;
       border-radius: 11px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
-      color: var(--text-muted);
+      color: #7d8388;
       cursor: pointer;
     }
 
     .seg-tab.active {
       background-color: var(--surface);
-      color: var(--accent-green);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      color: var(--green);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     }
 
     .card-panel {
       background-color: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-card);
-      padding: 18px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
       margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Form headings ("How should we split it?") */
+    .card-panel h2 {
+      color: var(--heading);
+      font-size: 24px !important;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-panel label.group-sub,
+    .card-panel > div > label.group-sub {
+      display: block;
+      font-size: 13px;
+      margin: 0 0 6px 2px;
     }
 
     .split-banner-box {
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      background-color: #fafbfa;
+      border-radius: var(--radius-field);
+      padding: 14px 16px;
+      background-color: var(--surface);
     }
 
     .member-row {
@@ -673,7 +791,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 0;
+      padding: 10px 0;
       border-bottom: 1px solid var(--border);
     }
 
@@ -684,24 +802,26 @@
     .member-check-label {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       font-size: 15px;
       font-weight: 500;
       cursor: pointer;
     }
 
     .member-check-label input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--accent-green);
+      width: 20px;
+      height: 20px;
+      accent-color: var(--green);
+      flex-shrink: 0;
     }
 
     .share-input {
       width: 100px;
       height: 40px;
-      border: 1px solid var(--border);
+      border: none;
+      background-color: var(--input);
       border-radius: 10px;
-      padding: 0 10px;
+      padding: 0 12px;
       font-size: 15px;
       text-align: right;
     }
@@ -717,26 +837,71 @@
 
     .item-row-box {
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
+      border-radius: var(--radius-field);
+      padding: 8px;
       display: flex;
       gap: 8px;
       align-items: center;
+      background-color: var(--surface);
+    }
+
+    /* The big centred amount from the "New expense" design. */
+    .exp-amount-input.input-control.light {
+      height: 72px;
+      font-size: 34px;
+      font-weight: 500;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .exp-amount-input.input-control.light::placeholder {
+      font-size: 34px;
+      color: #9ba5ae;
+    }
+
+    #exp-total-wrap label {
+      text-align: center;
+    }
+
+    .item-row-box .input-control.light {
+      height: 44px;
+      min-width: 0;
+    }
+
+    /* Phone width: name on its own line, price and controls below it,
+       so scanned names and prices aren't cut off. Overrides inline flex. */
+    .item-row-box {
+      flex-wrap: wrap;
+    }
+
+    .item-row-box .item-name,
+    .item-row-box .discount-name {
+      flex: 1 1 100% !important;
+    }
+
+    .item-row-box .item-price,
+    .item-row-box .discount-amount {
+      flex: 1 1 96px !important;
+    }
+
+    .item-row-box .discount-target {
+      flex: 2 1 150px !important;
     }
 
     .small-btn {
-      border: 1px solid var(--border);
-      background-color: var(--bg-app);
-      color: var(--text-main);
+      border: none;
+      background-color: var(--input);
+      color: var(--text);
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 9px 13px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .small-btn:hover {
-      background-color: #e8eceb;
+      background-color: #e3e8ec;
     }
 
     .transfer-flow {
@@ -751,23 +916,53 @@
       color: var(--text-muted);
     }
 
+    /* Profile header card: avatar with a teal ring, name and details. */
     .profile-avatar-box {
       background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-card);
-      padding: 18px;
+      border: none;
+      border-radius: 0;
+      margin: -20px -16px 8px;
+      width: calc(100% + 32px);
+      padding: 20px;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
       cursor: pointer;
-      width: 100%;
       text-align: left;
+      box-shadow: 0 2px 8px rgba(16, 24, 32, 0.08);
+      color: var(--text);
+    }
+
+    .profile-avatar-box .group-avatar {
+      width: 76px;
+      height: 76px;
+      font-size: 24px;
+      background-color: var(--mint-soft);
+      box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px #3fcfc4;
+      margin: 5px;
+    }
+
+    .profile-avatar-box .group-name {
+      font-family: var(--font-ui);
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    #view-profile .group-item-card {
+      border-radius: var(--radius-field);
+      padding: 16px 18px;
+    }
+
+    #view-profile .group-item-card .group-name {
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 400;
     }
 
     .confirm-box {
       border: 1px solid #f5c2c7;
-      background-color: var(--danger-soft);
-      border-radius: 16px;
+      background-color: var(--red-soft);
+      border-radius: var(--radius-card);
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -780,48 +975,103 @@
       left: 0;
       right: 0;
       bottom: 0;
-      height: 68px;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       background-color: var(--nav-bg);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       align-items: center;
       z-index: 30;
-      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.14);
     }
 
     .nav-btn {
+      position: relative;
       border: none;
       background: transparent;
-      color: var(--nav-inactive);
+      color: var(--nav-icon);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
       cursor: pointer;
       height: 100%;
-      font-size: 11px;
-      font-weight: 500;
-      transition: color 0.15s ease, transform 0.15s ease;
+      transition: color 0.15s ease;
+    }
+
+    /* Icon-only bar as in the designs; labels stay for screen readers. */
+    .nav-btn span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
 
     .nav-btn svg {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       transition: transform 0.15s ease, color 0.15s ease;
     }
 
-    .nav-btn[data-tab="groups"].active {
-      color: var(--nav-active);
-    }
-
-    .nav-btn[data-tab="groups"].active svg {
-      transform: scale(1.22);
-      color: var(--nav-active);
-    }
-
     .nav-btn.active {
-      color: #ffffff;
+      color: var(--mint-active);
+    }
+
+    .nav-btn.active svg {
+      transform: scale(1.25);
+    }
+
+    /* The + is a filled circle; the plus shows the bar colour through it. */
+    .nav-btn[data-tab="add-expense"] {
+      color: var(--nav-plus);
+    }
+
+    .nav-btn[data-tab="add-expense"] svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    .nav-btn[data-tab="add-expense"].active {
+      color: var(--mint-active);
+    }
+
+    .nav-btn[data-tab="add-expense"].active svg {
+      transform: scale(1.12);
+    }
+
+    /* ---------------- WIDER SCREENS ---------------- */
+    /* Keep the phone layout, centred, so desktop matches the app. */
+    @media (min-width: 600px) {
+      body {
+        background-color: #dfe7e3;
+      }
+
+      .auth-screen,
+      .app-shell {
+        max-width: var(--app-width);
+        margin: 0 auto;
+        box-shadow: 0 0 40px rgba(16, 24, 32, 0.12);
+      }
+
+      .auth-screen {
+        min-height: 100dvh;
+      }
+
+      .bottom-nav {
+        left: 50%;
+        right: auto;
+        width: var(--app-width);
+        transform: translateX(-50%);
+      }
+
+      .nav-btn:hover {
+        color: #c4cbd1;
+      }
+
+      .nav-btn.active:hover,
+      .nav-btn[data-tab="add-expense"].active:hover {
+        color: var(--mint-active);
+      }
     }
   </style>
 </head>
@@ -829,7 +1079,7 @@
   <!-- ==================== AUTHENTICATION SCREEN ==================== -->
   <main id="auth-screen" class="auth-screen">
     <section class="auth-sheet" aria-label="Authentication">
-      <h1 class="brand-title">SPLIT</h1>
+      <h1 class="brand-title">Debill App</h1>
 
       <div id="auth-banner" class="banner hidden" role="alert" aria-live="polite"></div>
 
@@ -1464,6 +1714,7 @@
     function showView(viewKey) {
       Object.values(views).forEach((v) => v.classList.add("hidden"));
       views[viewKey].classList.remove("hidden");
+      appShell.dataset.view = viewKey;  // lets CSS style per screen (e.g. the mint profile header)
       hideBanner(appBanner);
     }
 
