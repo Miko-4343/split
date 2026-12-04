@@ -122,7 +122,50 @@ const std::regex& priceRegex() {
     return re;
 }
 
-std::optional<PriceMatch> extractPrice(const std::string& line) {
+// OCR often swaps look-alike characters inside numbers ("-§,99" for "-5,99",
+// "1O.79" for "10.79"). Repairs the last token of the line, but only when it
+// already looks like a price (has a digit and a decimal separator) and every
+// character is a digit, separator or one of the known look-alikes.
+std::string fixOcrDigits(const std::string& line) {
+    size_t start = line.find_last_of(" \t");
+    start = (start == std::string::npos) ? 0 : start + 1;
+    std::string token = line.substr(start);
+
+    bool has_digit = false;
+    bool has_sep = false;
+    std::string fixed;
+    for (size_t i = 0; i < token.size(); ++i) {
+        unsigned char c = static_cast<unsigned char>(token[i]);
+        if (std::isdigit(c)) {
+            has_digit = true;
+            fixed += token[i];
+        } else if (c == '.' || c == ',') {
+            has_sep = true;
+            fixed += token[i];
+        } else if (c == '-' || c == '\'') {
+            fixed += token[i];
+        } else if (c == 'O' || c == 'o') {
+            fixed += '0';
+        } else if (c == 'I' || c == 'l' || c == '|') {
+            fixed += '1';
+        } else if (c == 'S') {
+            fixed += '5';
+        } else if (c == 0xC2 && i + 1 < token.size() &&
+                   static_cast<unsigned char>(token[i + 1]) == 0xA7) {  // "§"
+            fixed += '5';
+            ++i;
+        } else if (c >= 0x80) {
+            fixed += token[i];  // keep currency signs such as £ and €
+        } else {
+            return line;  // a real word, leave it alone
+        }
+    }
+    if (!has_digit || !has_sep) return line;
+    return line.substr(0, start) + fixed;
+}
+
+std::optional<PriceMatch> extractPrice(const std::string& raw_line) {
+    const std::string line = fixOcrDigits(raw_line);
     std::smatch m;
     if (!std::regex_search(line, m, priceRegex())) return std::nullopt;
 
@@ -147,15 +190,30 @@ std::string cleanName(std::string name) {
     static const std::regex trailing_qty(R"(\s+\d+(?:[.,]\d+)?\s*[xX*]\s*\d+(?:[.,]\d{1,2})?\s*$)");
     static const std::regex trailing_mul(R"(\s+[xX*]\s*\d+\s*$)");
     static const std::regex leading_qty(R"(^\s*\d+\s*[xX*]\s+)");
+    // A short token followed by a wide gap is a quantity column, often misread
+    // by OCR: "2    ULSD Sugar Free", "]     Rewards Card", "el     Chd MW Carvery".
+    static const std::regex leading_column(R"(^\s*\S{1,3}\s{2,}(?=\S))");
+    // Stray punctuation OCR picks up at the start of a line.
+    static const std::regex leading_junk(R"(^[^A-Za-z0-9\x80-\xFF]+)");
     name = std::regex_replace(name, trailing_qty, "");
     name = std::regex_replace(name, trailing_mul, "");
     name = std::regex_replace(name, leading_qty, "");
+    name = std::regex_replace(name, leading_column, "");
+    name = std::regex_replace(name, leading_junk, "");
+    // Curly quotes are UTF-8 (E2 80 98..9F), so strip them separately.
+    while (name.size() >= 3 && static_cast<unsigned char>(name[0]) == 0xE2 &&
+           static_cast<unsigned char>(name[1]) == 0x80 &&
+           static_cast<unsigned char>(name[2]) >= 0x98 &&
+           static_cast<unsigned char>(name[2]) <= 0x9F) {
+        name.erase(0, 3);
+        name = std::regex_replace(name, leading_junk, "");
+    }
 
-    // Drop trailing dots, dashes, currency signs and colons left between name and price.
+    // Drop trailing dots, dashes, "=", currency signs and colons between name and price.
     while (!name.empty()) {
         unsigned char c = static_cast<unsigned char>(name.back());
         if (std::isspace(c) || c == '.' || c == '-' || c == '_' || c == ':' || c == '*' ||
-            c == '$' || c == '|') {
+            c == '$' || c == '|' || c == '=') {
             name.pop_back();
         } else {
             break;
@@ -196,6 +254,15 @@ ScannedReceipt parseReceiptText(const std::string& text) {
     std::string raw_line;
     std::string pending_name;  // a text-only line that may name the next price line
     bool after_total = false;
+    bool in_summary = false;          // inside a "summary" / category breakdown block
+    bool total_on_next_line = false;  // "Total" printed with its amount on the next line
+    std::optional<int64_t> plain_total;  // "Total", "Skupaj", ...
+    std::optional<int64_t> tax_total;    // "VAT Total", only used if no plain total
+    std::vector<int64_t> bill_discounts;
+
+    auto noteTotal = [](std::optional<int64_t>& slot, int64_t cents) {
+        if (cents > 0 && (!slot || cents > *slot)) slot = cents;
+    };
 
     while (std::getline(in, raw_line)) {
         std::string line = trim(raw_line);
@@ -207,22 +274,35 @@ ScannedReceipt parseReceiptText(const std::string& text) {
         auto price = extractPrice(line);
 
         if (!price) {
+            if (!out.items.empty() && (lower.find("summary") != std::string::npos ||
+                                       lower.find("povzetek") != std::string::npos)) {
+                in_summary = true;
+            }
+            total_on_next_line = isTotalLine(lower) && !isNonItemLine(lower);
             // Remember possible item names that sit on their own line.
             pending_name = (letterCount(line) >= 2 && !isNonItemLine(lower)) ? line : "";
             continue;
         }
 
+        if (total_on_next_line && letterCount(cleanName(price->before)) < 2) {
+            noteTotal(plain_total, price->cents);
+            total_on_next_line = false;
+            after_total = true;
+            pending_name.clear();
+            continue;
+        }
+        total_on_next_line = false;
+
         if (isTotalLine(lower)) {
-            if (price->cents > 0 && (!out.total_cents || price->cents > *out.total_cents)) {
-                out.total_cents = price->cents;
-            }
+            noteTotal(isNonItemLine(lower) ? tax_total : plain_total, price->cents);
             after_total = true;
             pending_name.clear();
             continue;
         }
 
-        // Everything after the total is payment info (cash, change, card, tax table).
-        if (after_total || isSubtotalLine(lower) || isNonItemLine(lower)) {
+        // Everything after the total is payment info (cash, change, card, tax table),
+        // and summary blocks repeat the items grouped by category.
+        if (after_total || in_summary || isSubtotalLine(lower) || isNonItemLine(lower)) {
             pending_name.clear();
             continue;
         }
@@ -236,12 +316,12 @@ ScannedReceipt parseReceiptText(const std::string& text) {
         pending_name.clear();
 
         if (price->cents < 0) {
-            // Discount: take it off the previous item.
+            // A line discount comes right after its item. One that is bigger than
+            // the previous item (a voucher, "kids eat for £1") is for the whole bill.
             if (!out.items.empty() && out.items.back().price_cents + price->cents > 0) {
                 out.items.back().price_cents += price->cents;
             } else {
-                out.warnings.push_back("Ignored a discount of " + formatCents(-price->cents) +
-                                       " that could not be matched to an item");
+                bill_discounts.push_back(-price->cents);
             }
             continue;
         }
@@ -250,7 +330,41 @@ ScannedReceipt parseReceiptText(const std::string& text) {
         out.items.push_back(ScannedItem{name, price->cents});
     }
 
+    out.total_cents = plain_total ? plain_total : tax_total;
+
     for (const auto& it : out.items) out.items_sum_cents += it.price_cents;
+
+    // Spread bill-level discounts over all items in proportion to their price,
+    // so nobody's share is wiped out and claim totals still add up.
+    for (int64_t discount : bill_discounts) {
+        if (out.items.empty() || discount >= out.items_sum_cents) {
+            out.warnings.push_back("Ignored a discount of " + formatCents(discount) +
+                                   " that is larger than the items it would apply to");
+            continue;
+        }
+        int64_t remaining = discount;
+        for (size_t i = 0; i < out.items.size(); ++i) {
+            auto& it = out.items[i];
+            int64_t cut = (i + 1 == out.items.size())
+                              ? remaining
+                              : discount * it.price_cents / out.items_sum_cents;
+            cut = std::min(cut, it.price_cents - 1);  // keep every item above zero
+            it.price_cents -= cut;
+            remaining -= cut;
+        }
+        // Anything left over (only if the last item was tiny) goes to the largest item.
+        if (remaining > 0) {
+            auto largest = std::max_element(out.items.begin(), out.items.end(),
+                                            [](const ScannedItem& a, const ScannedItem& b) {
+                                                return a.price_cents < b.price_cents;
+                                            });
+            largest->price_cents -= std::min(remaining, largest->price_cents - 1);
+        }
+        out.items_sum_cents = 0;
+        for (const auto& it : out.items) out.items_sum_cents += it.price_cents;
+        out.warnings.push_back("A discount of " + formatCents(discount) +
+                               " was spread across all items; move it to the right item if needed");
+    }
 
     if (out.items.empty()) {
         out.warnings.push_back("No line items were recognised; try a sharper, well-lit photo");
@@ -266,65 +380,33 @@ ScannedReceipt parseReceiptText(const std::string& text) {
     return out;
 }
 
-OcrResult runTesseract(const std::string& image_bytes, const OcrConfig& config) {
-    OcrResult result;
+namespace {
 
-    const char* tmpdir = std::getenv("TMPDIR");
-    std::string tmpl = std::string(tmpdir && *tmpdir ? tmpdir : "/tmp") + "/split-receipt-XXXXXX";
-    std::vector<char> path(tmpl.begin(), tmpl.end());
-    path.push_back('\0');
+struct ProcessResult {
+    bool started = false;  // false if the program could not be executed (not installed)
+    bool timed_out = false;
+    int exit_code = -1;
+    std::string out;
+};
 
-    int fd = mkstemp(path.data());
-    if (fd < 0) {
-        result.error = "Could not create a temporary file for the image";
-        return result;
-    }
-    struct TempGuard {
-        const char* p;
-        ~TempGuard() { unlink(p); }
-    } guard{path.data()};
-
-    size_t written = 0;
-    while (written < image_bytes.size()) {
-        ssize_t n = write(fd, image_bytes.data() + written, image_bytes.size() - written);
-        if (n < 0) {
-            if (errno == EINTR) continue;
-            close(fd);
-            result.error = "Could not write the image to disk";
-            return result;
-        }
-        written += static_cast<size_t>(n);
-    }
-    close(fd);
-
+// Runs a program directly (no shell), capturing stdout; stderr is discarded.
+ProcessResult runProcess(std::vector<std::string> args, int timeout_seconds) {
+    ProcessResult r;
     int out_pipe[2];
-    if (pipe(out_pipe) != 0) {
-        result.error = "Could not start OCR";
-        return result;
-    }
+    if (pipe(out_pipe) != 0) return r;
 
     pid_t pid = fork();
     if (pid < 0) {
         close(out_pipe[0]);
         close(out_pipe[1]);
-        result.error = "Could not start OCR";
-        return result;
+        return r;
     }
-
     if (pid == 0) {
-        // Child: stdout -> pipe, stderr -> /dev/null, then exec tesseract directly (no shell).
         dup2(out_pipe[1], STDOUT_FILENO);
         int devnull = open("/dev/null", O_WRONLY);
         if (devnull >= 0) dup2(devnull, STDERR_FILENO);
         close(out_pipe[0]);
         close(out_pipe[1]);
-
-        std::vector<std::string> args = {
-            config.tesseract_path, path.data(), "stdout",
-            "-l", config.language,
-            "--psm", "4",  // single column of variable-size text: suits receipts
-            "-c", "preserve_interword_spaces=1",
-        };
         std::vector<char*> argv;
         for (auto& a : args) argv.push_back(a.data());
         argv.push_back(nullptr);
@@ -333,48 +415,209 @@ OcrResult runTesseract(const std::string& image_bytes, const OcrConfig& config) 
     }
 
     close(out_pipe[1]);
-    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(config.timeout_seconds);
-    bool timed_out = false;
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeout_seconds);
     char buf[4096];
-
     while (true) {
         auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
                              deadline - std::chrono::steady_clock::now())
                              .count();
         if (remaining <= 0) {
-            timed_out = true;
+            r.timed_out = true;
             break;
         }
         pollfd pfd{out_pipe[0], POLLIN, 0};
         int pr = poll(&pfd, 1, static_cast<int>(remaining));
         if (pr < 0 && errno == EINTR) continue;
         if (pr <= 0) {
-            timed_out = (pr == 0);
+            r.timed_out = (pr == 0);
             break;
         }
         ssize_t n = read(out_pipe[0], buf, sizeof(buf));
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) break;  // EOF
-        result.text.append(buf, static_cast<size_t>(n));
+        r.out.append(buf, static_cast<size_t>(n));
     }
     close(out_pipe[0]);
 
-    if (timed_out) kill(pid, SIGKILL);
+    if (r.timed_out) kill(pid, SIGKILL);
     int status = 0;
     while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
     }
+    r.exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    r.started = r.exit_code != 127;
+    return r;
+}
 
-    if (timed_out) {
+// Creates an empty temp file and deletes it when it goes out of scope.
+struct TempFile {
+    std::string path;
+    bool ok = false;
+    TempFile() {
+        const char* tmpdir = std::getenv("TMPDIR");
+        std::string tmpl =
+            std::string(tmpdir && *tmpdir ? tmpdir : "/tmp") + "/split-receipt-XXXXXX";
+        std::vector<char> buf(tmpl.begin(), tmpl.end());
+        buf.push_back('\0');
+        int fd = mkstemp(buf.data());
+        if (fd >= 0) {
+            close(fd);
+            path = buf.data();
+            ok = true;
+        }
+    }
+    ~TempFile() {
+        if (ok) unlink(path.c_str());
+    }
+    TempFile(const TempFile&) = delete;
+    TempFile& operator=(const TempFile&) = delete;
+};
+
+bool writeAll(const std::string& path, const std::string& bytes) {
+    int fd = open(path.c_str(), O_WRONLY | O_TRUNC);
+    if (fd < 0) return false;
+    size_t written = 0;
+    while (written < bytes.size()) {
+        ssize_t n = write(fd, bytes.data() + written, bytes.size() - written);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            close(fd);
+            return false;
+        }
+        written += static_cast<size_t>(n);
+    }
+    close(fd);
+    return true;
+}
+
+// Cleans up a phone photo for OCR with ImageMagick: grayscale, scale to a
+// width Tesseract reads well (small photos get upscaled), then divide by a
+// blurred copy of itself, which flattens shadows and uneven lighting.
+// Tries "magick" (ImageMagick 7) and then "convert" (ImageMagick 6).
+// Returns false if neither is installed or both fail.
+bool preprocessImage(const std::string& in, const std::string& out, int width, int blur,
+                     int timeout_seconds) {
+    for (const char* bin : {"magick", "convert"}) {
+        auto r = runProcess({bin, in, "-auto-orient", "-colorspace", "Gray", "-resize",
+                             std::to_string(width) + "x", "(", "+clone", "-blur",
+                             "0x" + std::to_string(blur), ")", "-compose", "Divide_Src",
+                             "-composite", "-normalize", "png:" + out},
+                            timeout_seconds);
+        if (r.started && !r.timed_out && r.exit_code == 0) return true;
+    }
+    return false;
+}
+
+OcrResult ocrFile(const std::string& path, const OcrConfig& config) {
+    OcrResult result;
+    auto r = runProcess({config.tesseract_path, path, "stdout", "-l", config.language,
+                         "--psm", "4",  // single column of variable-size text: suits receipts
+                         "-c", "preserve_interword_spaces=1"},
+                        config.timeout_seconds);
+    if (!r.started) {
+        result.error = "Tesseract is not installed on the server (could not run '" +
+                       config.tesseract_path + "')";
+    } else if (r.timed_out) {
         result.error = "OCR timed out";
+    } else if (r.exit_code != 0) {
+        result.error = "Tesseract could not read the image";
+    } else {
+        result.text = std::move(r.out);
+        result.ok = true;
+    }
+    return result;
+}
+
+bool addsUp(const ScannedReceipt& r) {
+    return r.total_cents && !r.items.empty() && *r.total_cents == r.items_sum_cents;
+}
+
+// True if `a` is a better reading than `b`: it found a total, the items are
+// closer to that total, and then it found more items.
+bool betterReading(const ScannedReceipt& a, const ScannedReceipt& b) {
+    if (a.total_cents.has_value() != b.total_cents.has_value()) return a.total_cents.has_value();
+    if (a.total_cents && b.total_cents) {
+        int64_t da = std::llabs(*a.total_cents - a.items_sum_cents);
+        int64_t db = std::llabs(*b.total_cents - b.items_sum_cents);
+        if (da != db) return da < db;
+    }
+    return a.items.size() > b.items.size();
+}
+
+}  // namespace
+
+OcrResult runTesseract(const std::string& image_bytes, const OcrConfig& config) {
+    TempFile original;
+    if (!original.ok || !writeAll(original.path, image_bytes)) {
+        OcrResult result;
+        result.error = "Could not store the image for OCR";
         return result;
     }
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        result.error = WIFEXITED(status) && WEXITSTATUS(status) == 127
-                           ? "Tesseract is not installed on the server (could not run '" +
-                                 config.tesseract_path + "')"
-                           : "Tesseract could not read the image";
+    return ocrFile(original.path, config);
+}
+
+ScanResult scanReceiptImage(const std::string& image_bytes, const OcrConfig& config) {
+    ScanResult result;
+
+    TempFile original;
+    TempFile cleaned;
+    if (!original.ok || !cleaned.ok || !writeAll(original.path, image_bytes)) {
+        result.error = "Could not store the image for OCR";
         return result;
     }
+
+    // OCR misreads different digits depending on scale and smoothing, so try a
+    // few settings and stop at the first reading whose items match the printed
+    // total. The first setting alone gets most receipts right.
+    struct Variant {
+        int width;
+        int blur;
+    };
+    const Variant variants[] = {{1200, 12}, {1800, 12}, {1500, 20}};
+
+    std::optional<ScannedReceipt> best;
+    bool preprocessed_any = false;
+    std::string last_error;
+
+    if (config.preprocess) {
+        for (const auto& v : variants) {
+            if (!preprocessImage(original.path, cleaned.path, v.width, v.blur,
+                                 config.timeout_seconds)) {
+                break;  // ImageMagick missing or failing: fall back to the raw photo
+            }
+            preprocessed_any = true;
+            auto ocr = ocrFile(cleaned.path, config);
+            if (!ocr.ok) {
+                last_error = ocr.error;
+                if (ocr.error.find("not installed") != std::string::npos) break;
+                continue;
+            }
+            auto parsed = parseReceiptText(ocr.text);
+            if (!best || betterReading(parsed, *best)) best = std::move(parsed);
+            if (addsUp(*best)) break;
+        }
+    }
+
+    std::vector<std::string> extra_warnings;
+    if (!preprocessed_any) {
+        auto ocr = ocrFile(original.path, config);
+        if (!ocr.ok) {
+            result.error = ocr.error;
+            return result;
+        }
+        best = parseReceiptText(ocr.text);
+        if (config.preprocess) {
+            extra_warnings.push_back(
+                "ImageMagick is not installed on the server, so the photo was read as-is; "
+                "install it for much better results on shadowed or small photos");
+        }
+    }
+
+    if (!best) {
+        result.error = last_error.empty() ? "Could not read the image" : last_error;
+        return result;
+    }
+    best->warnings.insert(best->warnings.begin(), extra_warnings.begin(), extra_warnings.end());
+    result.receipt = std::move(*best);
     result.ok = true;
     return result;
 }
