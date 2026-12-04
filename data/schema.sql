@@ -8,7 +8,21 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL DEFAULT '',
     photo_url TEXT NOT NULL DEFAULT '',
     bio TEXT NOT NULL DEFAULT '',
-    created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+    created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+    -- 1 for accounts that existed before email verification; sign-ups set 0
+    -- until the emailed code is entered. Older databases get this column
+    -- from data::ensureAuthSchema() at startup.
+    email_verified INTEGER NOT NULL DEFAULT 1
+);
+
+-- One pending email verification code per user (only its hash is stored).
+CREATE TABLE IF NOT EXISTS email_verifications (
+    user_id      INTEGER PRIMARY KEY,
+    code_hash    TEXT    NOT NULL,
+    expires_at   INTEGER NOT NULL,
+    attempts     INTEGER NOT NULL DEFAULT 0,
+    last_sent_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS sessions (

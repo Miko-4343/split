@@ -21,6 +21,33 @@ cd split
 4. Open `https://<your subdomain>`, register, create a group, and add your
    friend after they register.
 
+## Email verification
+
+New accounts get a 6-digit code by email and must enter it before using the
+app (accounts created before this feature count as verified). Emails go out
+over SMTP; set these in a `.env` file next to the compose file:
+
+```bash
+SMTP_URL=smtps://smtp.gmail.com:465        # or smtp://host:587 (STARTTLS is required)
+SMTP_USER=you@gmail.com
+SMTP_PASSWORD=your-app-password
+MAIL_FROM=you@gmail.com                    # must be an address the SMTP account may send from
+MAIL_FROM_NAME=Debill
+```
+
+and load it in the `split` service:
+
+```yaml
+    env_file:
+      - .env
+```
+
+The repo's `.gitignore` already keeps `.env` out of git. Gmail needs an
+[app password](https://myaccount.google.com/apppasswords) (2-step
+verification on); Brevo, Mailgun, Resend and similar services give you SMTP
+details too. Without `SMTP_URL` nothing is sent and the codes are printed to
+`docker compose logs split` instead, which is fine for testing.
+
 ## Updating
 
 ```bash
