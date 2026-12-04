@@ -293,73 +293,6 @@
       text-decoration: underline;
     }
 
-    .switch-link-btn:disabled {
-      color: var(--text-muted);
-      text-decoration: none;
-      cursor: default;
-    }
-
-    /* Email verification step */
-    .verify-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      background-color: var(--mint-soft);
-      color: var(--green);
-      display: grid;
-      place-items: center;
-      margin: 0 auto 2px;
-    }
-
-    .verify-icon svg {
-      width: 28px;
-      height: 28px;
-    }
-
-    .auth-lead {
-      text-align: center;
-      font-size: 21px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .auth-note {
-      text-align: center;
-      font-size: 14px;
-      line-height: 1.45;
-      color: var(--text-muted);
-      margin-top: -6px;
-    }
-
-    .auth-note strong {
-      color: var(--text);
-      font-weight: 600;
-      word-break: break-all;
-    }
-
-    .input-control.code-input {
-      height: 60px;
-      text-align: center;
-      font-size: 28px;
-      font-weight: 500;
-      letter-spacing: 0.4em;
-      padding-left: calc(20px + 0.4em);  /* balances the trailing letter-spacing */
-    }
-
-    .input-control.code-input::placeholder {
-      font-size: 28px;
-      letter-spacing: 0.4em;
-      color: #b9bdc2;
-    }
-
-    .verify-links {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      margin-top: 6px;
-    }
-
     .banner {
       width: 100%;
       border-radius: var(--radius-field);
@@ -1770,31 +1703,6 @@
           <button id="go-login-btn" type="button" class="switch-link-btn">Back to Login</button>
         </div>
       </form>
-      <form id="verify-form" class="auth-form hidden" novalidate>
-        <div class="verify-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>
-        </div>
-        <h2 class="auth-lead">Check your email</h2>
-        <p id="verify-sent-to" class="auth-note">We sent a 6-digit code to your email.</p>
-        <div class="field-group">
-          <input
-            id="verify-code"
-            type="text"
-            class="input-control code-input"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            maxlength="7"
-            placeholder="000000"
-            aria-label="Verification code"
-            required
-          />
-        </div>
-        <button id="verify-submit" type="submit" class="submit-btn">Verify email</button>
-        <div class="switch-link-wrap verify-links">
-          <button id="verify-resend-btn" type="button" class="switch-link-btn">Resend code</button>
-          <button id="verify-switch-account" type="button" class="switch-link-btn">Use a different account</button>
-        </div>
-      </form>
     </section>
   </main>
 
@@ -2304,15 +2212,8 @@
         logoutLocal("Session expired. Please sign in again.");
         throw new Error("Unauthorized");
       }
-      if (res.status === 403 && data?.code === "email_not_verified") {
-        showVerifyScreen({ email: state.user?.email });
-        throw new Error("Verify your email to continue.");
-      }
       if (!res.ok) {
-        const err = new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
-        err.status = res.status;
-        err.data = data;
-        throw err;
+        throw new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
       }
       return data;
     }
@@ -2360,8 +2261,6 @@
     function switchAuthMode(mode, message = "", type = "info") {
       hideBanner(authBanner);
       if (message) showBanner(authBanner, message, type);
-      document.getElementById("verify-form").classList.add("hidden");
-      stopResendCountdown();
       if (mode === "register") {
         loginForm.classList.add("hidden");
         registerForm.classList.remove("hidden");
@@ -2370,124 +2269,6 @@
         loginForm.classList.remove("hidden");
       }
     }
-
-    // ---------------- EMAIL VERIFICATION ----------------
-    let resendTimer = null;
-
-    function stopResendCountdown() {
-      if (resendTimer) clearInterval(resendTimer);
-      resendTimer = null;
-    }
-
-    function startResendCountdown(seconds) {
-      const btn = document.getElementById("verify-resend-btn");
-      stopResendCountdown();
-      let left = Math.max(0, Number(seconds) || 0);
-      const tick = () => {
-        if (left <= 0) {
-          stopResendCountdown();
-          btn.disabled = false;
-          btn.textContent = "Resend code";
-          return;
-        }
-        btn.disabled = true;
-        btn.textContent = `Resend code in ${left}s`;
-        left -= 1;
-      };
-      tick();
-      if (left > 0) resendTimer = setInterval(tick, 1000);
-    }
-
-    // Shows the "Check your email" step. info: { email, resend_in, email_sent, email_error }
-    function showVerifyScreen(info = {}) {
-      appShell.classList.add("hidden");
-      authScreen.classList.remove("hidden");
-      loginForm.classList.add("hidden");
-      registerForm.classList.add("hidden");
-      hideBanner(authBanner);
-      const email = info.email || state.user?.email || "";
-      document.getElementById("verify-sent-to").innerHTML = email
-        ? `We sent a 6-digit code to <strong>${escapeHtml(email)}</strong>. Enter it below to finish setting up your account.`
-        : "We sent a 6-digit code to your email. Enter it below to finish setting up your account.";
-      document.getElementById("verify-form").classList.remove("hidden");
-      document.getElementById("verify-code").value = "";
-      if (info.email_sent === false) {
-        showBanner(authBanner, `We couldn't send the email${info.email_error ? ` (${info.email_error})` : ""}. Try "Resend code" in a moment.`, "error");
-      }
-      startResendCountdown(info.resend_in ?? 0);
-      setTimeout(() => document.getElementById("verify-code").focus(), 50);
-    }
-
-    // Saves the session from a sign-in/sign-up response, then opens the app or the verify step.
-    async function startSession(data, loginHint = "") {
-      state.token = data.token || state.token || "";
-      state.user = {
-        id: Number(data.user_id ?? data.user?.id ?? data.id ?? 0),
-        username: data.username || data.user?.username || loginHint,
-        email: data.email || data.user?.email || "",
-      };
-      localStorage.setItem(TOKEN_KEY, state.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(state.user));
-      if (data.email_verified === false) {
-        showVerifyScreen(data);
-        return;
-      }
-      stopResendCountdown();
-      authScreen.classList.add("hidden");
-      appShell.classList.remove("hidden");
-      await navigateTo("home");
-    }
-
-    document.getElementById("verify-code").addEventListener("input", (e) => {
-      // Digits only; submit automatically once all six are in (also catches iOS code autofill).
-      const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
-      e.target.value = digits;
-      if (digits.length === 6) document.getElementById("verify-form").requestSubmit();
-    });
-
-    document.getElementById("verify-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      hideBanner(authBanner);
-      const code = document.getElementById("verify-code").value.replace(/\D/g, "");
-      if (code.length !== 6) {
-        showBanner(authBanner, "Enter the 6-digit code from the email.", "error");
-        return;
-      }
-      const btn = document.getElementById("verify-submit");
-      if (btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = "Verifying...";
-      try {
-        await apiFetch("/auth/verify-email", { method: "POST", body: JSON.stringify({ code }) });
-        await startSession({ ...state.user, user_id: state.user?.id, email_verified: true });
-        showBanner(appBanner, "Email verified. Welcome to Debill!", "info");
-      } catch (err) {
-        showBanner(authBanner, err.message, "error");
-        document.getElementById("verify-code").select();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Verify email";
-      }
-    });
-
-    document.getElementById("verify-resend-btn").addEventListener("click", async () => {
-      hideBanner(authBanner);
-      const btn = document.getElementById("verify-resend-btn");
-      btn.disabled = true;
-      try {
-        const data = await apiFetch("/auth/resend-code", { method: "POST", body: "{}" });
-        showBanner(authBanner, "New code sent. Check your inbox (and spam folder).", "info");
-        startResendCountdown(data?.resend_in ?? 60);
-      } catch (err) {
-        showBanner(authBanner, err.message, "error");
-        startResendCountdown(err.data?.resend_in ?? 0);
-      }
-    });
-
-    document.getElementById("verify-switch-account").addEventListener("click", async () => {
-      try { await apiFetch("/auth/logout", { method: "POST", body: "{}" }); } catch (_) {}
-      logoutLocal();
-    });
 
     document.getElementById("go-register-btn").addEventListener("click", () => switchAuthMode("register"));
     document.getElementById("go-login-btn").addEventListener("click", () => switchAuthMode("login"));
@@ -2513,12 +2294,14 @@
       btn.disabled = true;
       btn.textContent = "Creating account...";
       try {
-        const data = await apiFetch("/auth/register", {
+        await apiFetch("/auth/register", {
           method: "POST",
           body: JSON.stringify({ username, email, password }),
         });
         registerForm.reset();
-        await startSession(data, username);
+        document.getElementById("login-identifier").value = email || username;
+        document.getElementById("login-password").value = "";
+        switchAuthMode("login", "Account created. Please sign in with your credentials.", "info");
       } catch (err) {
         showBanner(authBanner, err.message, "error");
       } finally {
@@ -2566,7 +2349,16 @@
           } catch (_) {}
         }
 
-        await startSession({ ...data, user_id: userId, username: username || login, email }, login);
+        state.user = {
+          id: userId,
+          username: username || login,
+          email,
+        };
+        localStorage.setItem(TOKEN_KEY, state.token);
+        localStorage.setItem(USER_KEY, JSON.stringify(state.user));
+        authScreen.classList.add("hidden");
+        appShell.classList.remove("hidden");
+        await navigateTo("home");
       } catch (err) {
         showBanner(authBanner, err.message, "error");
       } finally {
@@ -4386,9 +4178,9 @@
 
     // ---------------- INIT ----------------
     if (state.token && state.user) {
-      apiFetch("/auth/me")
-        .then((me) => startSession({ ...me, token: state.token }))
-        .catch(() => {});  // 401 already signs out; 403 already shows the verify step
+      authScreen.classList.add("hidden");
+      appShell.classList.remove("hidden");
+      navigateTo("home");
     } else {
       switchAuthMode("login");
     }

@@ -478,24 +478,9 @@ ServiceResult<AuthSession> SplitService::registerWithPassword(const std::string&
                                     "Password must be at least 8 characters");
     }
 
-    // Basic shape check: one "@", a dot in the domain, no spaces or line breaks
-    // (the address goes into an email header, so CR/LF must never get through).
-    {
-        const auto at = email.find('@');
-        const bool bad_chars = email.find_first_of(" \t\r\n<>,;\"") != std::string::npos;
-        if (email.size() > 254 || bad_chars || at == std::string::npos || at == 0 ||
-            email.find('@', at + 1) != std::string::npos ||
-            email.find('.', at + 2) == std::string::npos || email.back() == '.') {
-            return makeErr<AuthSession>(ServiceStatus::InvalidInput, "Enter a valid email address");
-        }
-    }
-
     auto user_res = registerUser(username, email, photo_url, bio);
     if (!user_res.ok()) {
         return makeErr<AuthSession>(user_res.status, user_res.error);
-    }
-    if (!data::setEmailVerified(db_, *user_res.value, false)) {
-        return makeErr<AuthSession>(ServiceStatus::DatabaseError, "Failed to create account");
     }
 
     const std::string pw_hash = crypto::hashPassword(password);
@@ -549,98 +534,6 @@ ServiceResult<int64_t> SplitService::authenticateToken(const std::string& token)
         return makeErr<int64_t>(ServiceStatus::Unauthorized, "Invalid or expired token");
     }
     return makeOk(*uid);
-}
-
-namespace {
-std::string emailCodeHash(int64_t user_id, const std::string& code) {
-    // Salted with the user id so equal codes for different users hash differently.
-    return crypto::sha256Hex("split-email-code:" + std::to_string(user_id) + ":" + code);
-}
-}  // namespace
-
-bool SplitService::isEmailVerified(int64_t user_id) {
-    if (!db_) {
-        return false;
-    }
-    return data::isEmailVerified(db_, user_id).value_or(false);
-}
-
-int64_t SplitService::emailCodeResendWait(int64_t user_id) {
-    if (!db_) {
-        return 0;
-    }
-    auto rec = data::getEmailCode(db_, user_id);
-    if (!rec) {
-        return 0;
-    }
-    const int64_t now = static_cast<int64_t>(std::time(nullptr));
-    const int64_t wait = rec->last_sent_at + kEmailCodeResendSeconds - now;
-    return wait > 0 ? wait : 0;
-}
-
-ServiceResult<SplitService::EmailCode> SplitService::createEmailVerificationCode(int64_t user_id) {
-    if (!db_) {
-        return makeErr<EmailCode>(ServiceStatus::DatabaseError, "Database handle is null");
-    }
-    auto user = data::getUserById(db_, user_id);
-    if (!user) {
-        return makeErr<EmailCode>(ServiceStatus::NotFound, "User not found");
-    }
-    if (isEmailVerified(user_id)) {
-        return makeErr<EmailCode>(ServiceStatus::InvalidInput, "Email is already verified");
-    }
-    if (const int64_t wait = emailCodeResendWait(user_id); wait > 0) {
-        return makeErr<EmailCode>(ServiceStatus::Conflict,
-                                  "Please wait " + std::to_string(wait) +
-                                      " seconds before requesting another code");
-    }
-
-    const std::string code = crypto::generateNumericCode(6);
-    const int64_t now = static_cast<int64_t>(std::time(nullptr));
-    if (code.empty() ||
-        !data::upsertEmailCode(db_, user_id, emailCodeHash(user_id, code), now + kEmailCodeTtlSeconds, now)) {
-        return makeErr<EmailCode>(ServiceStatus::DatabaseError, "Failed to create a verification code");
-    }
-    return makeOk(EmailCode{user->email, user->username, code});
-}
-
-ServiceResult<bool> SplitService::verifyEmailCode(int64_t user_id, const std::string& code) {
-    if (!db_) {
-        return makeErr<bool>(ServiceStatus::DatabaseError, "Database handle is null");
-    }
-    if (isEmailVerified(user_id)) {
-        return makeOk(true);
-    }
-    std::string digits;
-    for (char c : code) {
-        if (c >= '0' && c <= '9') digits += c;  // tolerate "123 456" or "123-456"
-    }
-    if (digits.size() != 6) {
-        return makeErr<bool>(ServiceStatus::InvalidInput, "Enter the 6-digit code from the email");
-    }
-
-    auto rec = data::getEmailCode(db_, user_id);
-    const int64_t now = static_cast<int64_t>(std::time(nullptr));
-    if (!rec || rec->expires_at < now) {
-        return makeErr<bool>(ServiceStatus::InvalidInput, "This code has expired. Request a new one.");
-    }
-    if (rec->attempts >= kEmailCodeMaxAttempts) {
-        return makeErr<bool>(ServiceStatus::Forbidden, "Too many attempts. Request a new code.");
-    }
-    if (!crypto::constantTimeEquals(emailCodeHash(user_id, digits), rec->code_hash)) {
-        data::incrementEmailCodeAttempts(db_, user_id);
-        const int64_t left = kEmailCodeMaxAttempts - rec->attempts - 1;
-        return makeErr<bool>(ServiceStatus::InvalidInput,
-                             left > 0 ? "Incorrect code. " + std::to_string(left) +
-                                            (left == 1 ? " try left." : " tries left.")
-                                      : "Incorrect code. Request a new one.");
-    }
-
-    if (!data::setEmailVerified(db_, user_id, true)) {
-        return makeErr<bool>(ServiceStatus::DatabaseError, "Failed to verify email");
-    }
-    data::deleteEmailCode(db_, user_id);
-    return makeOk(true);
 }
 
 ServiceResult<bool> SplitService::logoutToken(const std::string& token) {

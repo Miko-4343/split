@@ -57,29 +57,6 @@ public:
     ServiceResult<AuthSession> loginWithPassword(const std::string& login,
                                                  const std::string& password);
     ServiceResult<int64_t> authenticateToken(const std::string& token);
-
-    // ---- Email verification ----
-    // New accounts start unverified; a 6-digit code is emailed and must be
-    // entered before the account can use the app.
-    static constexpr int kEmailCodeTtlSeconds = 15 * 60;
-    static constexpr int kEmailCodeResendSeconds = 60;
-    static constexpr int kEmailCodeMaxAttempts = 5;
-
-    struct EmailCode {
-        std::string email;     // where to send it
-        std::string username;
-        std::string code;      // plain code, only kept in memory to send it
-    };
-
-    // Creates a fresh code (replacing any earlier one). Refuses within
-    // kEmailCodeResendSeconds of the last one with Conflict, and with
-    // InvalidInput if the email is already verified.
-    ServiceResult<EmailCode> createEmailVerificationCode(int64_t user_id);
-    // Checks a code; on success marks the email verified.
-    ServiceResult<bool> verifyEmailCode(int64_t user_id, const std::string& code);
-    bool isEmailVerified(int64_t user_id);
-    // Seconds until a new code may be requested (0 if allowed now).
-    int64_t emailCodeResendWait(int64_t user_id);
     ServiceResult<bool> logoutToken(const std::string& token);
     bool isMemberOfGroup(int64_t group_id, int64_t user_id);
 

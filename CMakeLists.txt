@@ -40,12 +40,9 @@ target_link_libraries(split_service PUBLIC
     OpenSSL::Crypto
 )
 
-# Receipt scanning and email: no extra link-time dependencies; they run the
-# `tesseract`, ImageMagick and `curl` command-line tools.
+# Receipt scanning: no link-time OCR dependency, it runs the `tesseract` CLI.
 add_library(split_receipt STATIC
     service/receipt_scanner.cpp
-    service/subprocess.cpp
-    service/mailer.cpp
 )
 
 target_include_directories(split_receipt PUBLIC
@@ -69,9 +66,6 @@ target_link_libraries(test_ledger PRIVATE split_data)
 
 add_executable(test_service tests/test_service.cpp)
 target_link_libraries(test_service PRIVATE split_service)
-
-add_executable(test_email_verification tests/test_email_verification.cpp)
-target_link_libraries(test_email_verification PRIVATE split_service split_receipt)
 
 include(FetchContent)
 

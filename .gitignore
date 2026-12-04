@@ -1,5 +1,1 @@
 build/
-
-# SMTP credentials for the server
-deploy/.env
-.env

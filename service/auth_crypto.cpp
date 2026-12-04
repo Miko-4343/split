@@ -97,39 +97,4 @@ std::string generateSessionToken() {
     return toHex(buf.data(), buf.size());
 }
 
-std::string generateNumericCode(int digits) {
-    if (digits <= 0 || digits > 12) {
-        return {};
-    }
-    std::string out;
-    out.reserve(static_cast<size_t>(digits));
-    while (static_cast<int>(out.size()) < digits) {
-        unsigned char byte = 0;
-        if (RAND_bytes(&byte, 1) != 1) {
-            return {};
-        }
-        if (byte >= 250) {
-            continue;  // rejection sampling: 250 = 25 * 10 keeps every digit equally likely
-        }
-        out += static_cast<char>('0' + byte % 10);
-    }
-    return out;
-}
-
-std::string sha256Hex(const std::string& input) {
-    unsigned char digest[EVP_MAX_MD_SIZE];
-    unsigned int len = 0;
-    if (EVP_Digest(input.data(), input.size(), digest, &len, EVP_sha256(), nullptr) != 1) {
-        return {};
-    }
-    return toHex(digest, len);
-}
-
-bool constantTimeEquals(const std::string& a, const std::string& b) {
-    if (a.size() != b.size()) {
-        return false;
-    }
-    return CRYPTO_memcmp(a.data(), b.data(), a.size()) == 0;
-}
-
 }  // namespace split::service::crypto 

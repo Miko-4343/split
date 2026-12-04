@@ -5,10 +5,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
-#include <regex>
-#include <sstream>
 #include <string>
 #include <thread>
 
@@ -27,21 +24,6 @@ void cleanupDbFiles(const std::string& db_path) {
     fs::remove(db_path, ec);
     fs::remove(db_path + "-wal", ec);
     fs::remove(db_path + "-shm", ec);
-}
-
-// Without SMTP_URL the server prints verification emails to its log;
-// this returns the latest code sent to `email`.
-std::string codeFromLog(const std::string& log_path, const std::string& email) {
-    std::ifstream f(log_path);
-    std::stringstream ss;
-    ss << f.rdbuf();
-    const std::string log = ss.str();
-    const std::regex re("To: " + email + "\\n  Subject: Your Debill verification code: (\\d{6})");
-    std::string code;
-    for (auto it = std::sregex_iterator(log.begin(), log.end(), re); it != std::sregex_iterator(); ++it) {
-        code = (*it)[1].str();
-    }
-    return code;
 }
 
 httplib::Headers bearer(const std::string& token) {
@@ -150,33 +132,6 @@ int main() {
                           json{{"login", "alice"}, {"password", "wrongpass"}}.dump(),
                           "application/json");
         assert(r && r->status == 401);
-    }
-
-    // 2b. Email verification: the app is locked until the emailed code is entered
-    {
-        auto r = cli.Get("/users/" + std::to_string(alice_id) + "/groups", bearer(alice_token));
-        assert(r && r->status == 403);
-        assert(json::parse(r->body).value("code", "") == "email_not_verified");
-
-        auto me = cli.Get("/auth/me", bearer(alice_token));
-        assert(me && me->status == 200 && json::parse(me->body)["email_verified"] == false);
-
-        assert(postStatus(cli, "/auth/resend-code", json::object(), bearer(alice_token)) == 429);
-        assert(postStatus(cli, "/auth/verify-email", json{{"code", "12"}}, bearer(alice_token)) == 400);
-
-        for (const auto& [email, token] : {std::pair{std::string("alice@example.com"), alice_token},
-                                           std::pair{std::string("bob@example.com"), bob_token}}) {
-            std::string code;
-            for (int i = 0; i < 20 && code.empty(); ++i) {
-                code = codeFromLog("/tmp/split_api_test.log", email);
-                if (code.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            }
-            assert(code.size() == 6 && "verification code not found in server log");
-            assert(postStatus(cli, "/auth/verify-email", json{{"code", code}}, bearer(token)) == 200);
-        }
-
-        auto ok = cli.Get("/users/" + std::to_string(alice_id) + "/groups", bearer(alice_token));
-        assert(ok && ok->status == 200);
     }
 
     // 3. Cross-user access -> 403

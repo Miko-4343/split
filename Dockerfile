@@ -1,5 +1,4 @@
-# Split server with receipt scanning (Tesseract + ImageMagick) and email
-# verification (sent over SMTP with curl; configure with SMTP_* env vars).
+# Split server with receipt scanning (Tesseract + ImageMagick).
 #
 #   docker build -t split .
 #   docker run -p 8080:8080 -v split-data:/data split
@@ -34,7 +33,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libsqlite3-0 libssl3t64 \
         tesseract-ocr tesseract-ocr-eng tesseract-ocr-slv \
         imagemagick \
-        curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Run as an unprivileged user; /data holds the database.
