@@ -9,11 +9,11 @@ services:
     expose:
       - "8080"                # only nginx can reach it
     networks:
-      - new-portfolio_webnet
+      - new-portfolio_app-net
 
 volumes:
   split-data:
 
 networks:
-  new-portfolio_webnet:
+  new-portfolio_app-net:
     external: true
