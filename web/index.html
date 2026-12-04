@@ -706,6 +706,15 @@
       text-align: right;
     }
 
+    /* Claim picker: items claimed only by other people */
+    .claim-row.taken .member-check-label {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .claim-row.taken .claim-item-cb {
+      cursor: not-allowed;
+    }
+
     .item-row-box {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -2041,21 +2050,26 @@
         <div id="claim-items-rows">
           ${items.map((it) => {
             const checked = it.claimants.includes(uid);
+            // Claimed only by other people: dimmed and locked, unless you choose to share it.
+            const takenByOthers = it.claimants.length > 0 && !checked;
             const splitCount = Math.max(1, it.claimants.length);
             const perPerson = Math.round(it.price_cents / splitCount);
             const claimantNames = it.claimants.length
               ? it.claimants.map((cid) => memberNameById.get(cid) || `User #${cid}`).join(", ")
               : "Unclaimed";
             return `
-              <div class="member-row">
+              <div class="member-row claim-row ${takenByOthers ? "taken" : ""}">
                 <label class="member-check-label">
-                  <input type="checkbox" class="claim-item-cb" data-item-id="${it.id}" ${checked ? "checked" : ""} />
+                  <input type="checkbox" class="claim-item-cb" data-item-id="${it.id}" ${checked ? "checked" : ""} ${takenByOthers ? "disabled" : ""} />
                   <div>
                     <div>${escapeHtml(it.name)} (${formatMoney(it.price_cents)})</div>
                     <div class="group-sub" style="font-size:12px;">Claimed by: ${escapeHtml(claimantNames)}</div>
                   </div>
                 </label>
-                <span class="group-sub">${it.claimants.length ? `Split ${splitCount}x (${formatMoney(perPerson)})` : "$0.00"}</span>
+                <span style="display:flex; align-items:center; gap:8px;">
+                  <span class="group-sub">${it.claimants.length ? `Split ${splitCount}x (${formatMoney(perPerson)})` : "$0.00"}</span>
+                  ${takenByOthers ? `<button type="button" class="small-btn share-item-btn" title="Also claim this item and split its price">Share</button>` : ""}
+                </span>
               </div>
             `;
           }).join("")}
@@ -2065,6 +2079,16 @@
       `;
 
       document.getElementById("close-claim-picker").addEventListener("click", () => panel.classList.add("hidden"));
+      panel.querySelectorAll(".share-item-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const row = btn.closest(".claim-row");
+          const cb = row.querySelector(".claim-item-cb");
+          cb.disabled = false;
+          cb.checked = true;
+          row.classList.remove("taken");
+          btn.remove();
+        });
+      });
       wireDelete();
       document.getElementById("save-claims-btn").addEventListener("click", async () => {
         hideBanner(appBanner);
