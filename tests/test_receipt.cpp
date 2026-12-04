@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <iostream>
+#include <optional>
 #include <string>
 
 using split::service::parseReceiptText;
@@ -63,11 +64,14 @@ void testSlovenianReceipt() {
         "Kartica              15,35\n");
     assert(r.items.size() == 4);
     expectItem(r, 0, "Pivo Laško 0,5l", 320);
-    expectItem(r, 1, "Pica Margerita", 855);  // 9,50 minus the 0,95 discount
+    expectItem(r, 1, "Pica Margerita", 950);  // price before the discount
     expectItem(r, 2, "Čaj z medom", 180);     // "2 x 1,80" on the next line
     expectItem(r, 3, "Čaj z medom", 180);
     assert(r.total_cents && *r.total_cents == 1535);
-    assert(r.items_sum_cents == 1535);
+    assert(r.discounts.size() == 1);
+    assert(r.discounts[0].name == "Popust 10%" && r.discounts[0].amount_cents == 95);
+    assert(r.discounts[0].applies_to == std::optional<std::string>("Pica Margerita"));
+    assert(r.items_sum_cents == 1535);  // net of the discount
     assert(r.warnings.empty());
 }
 
@@ -119,10 +123,13 @@ void testUkPubReceipt() {
     assert(r.items[3].name == "Midweek Carvery");
     assert(r.items[4].name == "Childs Ice Cream");
     assert(r.total_cents && *r.total_cents == 2199);
-    // 27.98 of items minus the 5.99 voucher, spread proportionally.
-    assert(r.items_sum_cents == 2199);
+    // The voucher is bigger than the item above it: a whole-bill discount.
+    assert(r.discounts.size() == 1);
+    assert(r.discounts[0].amount_cents == 599);
+    assert(!r.discounts[0].applies_to.has_value());
+    assert(r.items_sum_cents == 2199);  // 27.98 of items minus the 5.99 voucher
     for (const auto& it : r.items) assert(it.price_cents > 0);
-    assert(r.warnings.size() == 1);  // only the "discount was spread" note
+    assert(r.warnings.empty());
 }
 
 void testTotalOnNextLine() {
@@ -167,12 +174,37 @@ void testQuantities() {
     expectItem(r, 7, "Lemonade", 334);
     expectItem(r, 8, "Lemonade", 333);
     expectItem(r, 9, "Lemonade", 333);
-    expectItem(r, 10, "Pizza", 900);
-    expectItem(r, 11, "Pizza", 900);
+    expectItem(r, 10, "Pizza", 1000);
+    expectItem(r, 11, "Pizza", 1000);
+    assert(r.discounts.size() == 1);
+    assert(r.discounts[0].applies_to == std::optional<std::string>("Pizza"));
     expectItem(r, 12, "Napkins", 50);
     assert(r.items_sum_cents == 5800);
     assert(r.total_cents && *r.total_cents == 5800);
     assert(r.warnings.size() == 1);  // the napkins quantity note
+}
+
+void testDiscountsWithoutMinus() {
+    // Discount keywords mark a line as a discount even without a minus sign.
+    // ("voucher" is not one: "Gift voucher 20.00" is something bought.)
+    auto r = parseReceiptText(
+        "Burger                 12.00\n"
+        "Burger discount         2.00\n"   // fits the burger: belongs to it
+        "Fries                   4.00\n"
+        "Coupon                  5.00\n"   // bigger than the fries: whole bill
+        "Coffee                  3.00\n"   // "off" inside "Coffee" is not a keyword
+        "Total                  12.00\n");
+    assert(r.items.size() == 3);
+    expectItem(r, 0, "Burger", 1200);
+    expectItem(r, 1, "Fries", 400);
+    expectItem(r, 2, "Coffee", 300);
+    assert(r.discounts.size() == 2);
+    assert(r.discounts[0].name == "Burger discount" && r.discounts[0].amount_cents == 200);
+    assert(r.discounts[0].applies_to == std::optional<std::string>("Burger"));
+    assert(r.discounts[1].name == "Coupon" && r.discounts[1].amount_cents == 500);
+    assert(!r.discounts[1].applies_to.has_value());
+    assert(r.items_sum_cents == 1200);
+    assert(r.warnings.empty());
 }
 
 void testEmpty() {
@@ -193,6 +225,7 @@ int main() {
     testTotalOnNextLine();
     testOrderSummaryHeading();
     testQuantities();
+    testDiscountsWithoutMinus();
     testEmpty();
     std::cout << "test_receipt: all tests passed\n";
     return 0;

@@ -2207,6 +2207,9 @@
       const uid = Number(state.user?.id);
       let mode = "equal";
       let items = [{ name: "", price: "", claimedByMe: false }];
+      // Discounts are kept apart from items and taken off when the bill is saved.
+      // target: "" = spread over all items, otherwise the name of the item(s) it applies to.
+      let discounts = [];
 
       mount.innerHTML = `
         <div class="card-panel">
@@ -2273,6 +2276,12 @@
             <div class="group-sub" style="margin-bottom:6px;">Add items and prices (check "Mine" if you claim it now, or members can claim later):</div>
             <div class="claim-items-container" style="display:flex; flex-direction:column; gap:8px;"></div>
             <button type="button" class="small-btn add-claim-item-btn" style="margin-top:8px;">+ Add item</button>
+            <div class="claim-discounts-box" style="margin-top:14px;">
+              <div class="group-sub" style="margin-bottom:6px;">Discounts (taken off the chosen item, or spread over all items in proportion to price):</div>
+              <div class="claim-discounts-container" style="display:flex; flex-direction:column; gap:8px;"></div>
+              <button type="button" class="small-btn add-discount-btn" style="margin-top:8px;">+ Add discount</button>
+            </div>
+            <div class="claim-summary group-sub" style="margin-top:12px; font-weight:600;"></div>
           </div>
 
           <button type="button" class="submit-btn green confirm-add-expense-btn">Confirm and Add expense</button>
@@ -2283,6 +2292,8 @@
       const sections = mount.querySelectorAll(".mode-section");
       const totalWrap = mount.querySelector("#exp-total-wrap");
       const itemsContainer = mount.querySelector(".claim-items-container");
+      const discountsContainer = mount.querySelector(".claim-discounts-container");
+      const claimSummary = mount.querySelector(".claim-summary");
       const copyTitle = mount.querySelector(".split-copy-title");
       const copySub = mount.querySelector(".split-copy-sub");
 
@@ -2299,8 +2310,11 @@
           </div>
         `).join("");
 
-        itemsContainer.querySelectorAll(".item-name").forEach((inp, i) => inp.addEventListener("input", () => { items[i].name = inp.value; }));
-        itemsContainer.querySelectorAll(".item-price").forEach((inp, i) => inp.addEventListener("input", () => { items[i].price = inp.value; }));
+        itemsContainer.querySelectorAll(".item-name").forEach((inp, i) => {
+          inp.addEventListener("input", () => { items[i].name = inp.value; });
+          inp.addEventListener("change", () => renderDiscountInputs());  // refresh target names
+        });
+        itemsContainer.querySelectorAll(".item-price").forEach((inp, i) => inp.addEventListener("input", () => { items[i].price = inp.value; updateClaimSummary(); }));
         itemsContainer.querySelectorAll(".item-mine-cb").forEach((cb, i) => cb.addEventListener("change", () => { items[i].claimedByMe = cb.checked; }));
         itemsContainer.querySelectorAll(".remove-item-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -2308,12 +2322,107 @@
             renderClaimInputs();
           });
         });
+        renderDiscountInputs();
+      }
+
+      // Valid items as { name, cents }, in form order.
+      function claimItemCents() {
+        return items
+          .map((it) => ({ name: it.name.trim() || "Item", cents: Math.round((parseFloat(it.price) || 0) * 100), claimedByMe: it.claimedByMe }))
+          .filter((it) => it.cents > 0);
+      }
+
+      // Takes each discount off its target items in proportion to their prices,
+      // keeping every item above zero. Returns new cents per item; throws if a
+      // discount doesn't fit. Mirrors how the scanner suggests targets.
+      function applyDiscounts(list, discountList) {
+        const out = list.map((it) => ({ ...it }));
+        for (const d of discountList) {
+          const amount = Math.round((parseFloat(d.amount) || 0) * 100);
+          if (amount <= 0) continue;
+          const idx = out.map((it, i) => i).filter((i) => !d.target || out[i].name === d.target);
+          if (!idx.length) {
+            throw new Error(`Discount "${d.name || "Discount"}" applies to "${d.target}", which is not in the items.`);
+          }
+          const sum = idx.reduce((a, i) => a + out[i].cents, 0);
+          if (amount >= sum) {
+            throw new Error(`Discount "${d.name || "Discount"}" (${formatMoney(amount)}) is larger than what it applies to (${formatMoney(sum)}).`);
+          }
+          let remaining = amount;
+          idx.forEach((i, k) => {
+            let cut = k === idx.length - 1 ? remaining : Math.floor((amount * out[i].cents) / sum);
+            cut = Math.min(cut, out[i].cents - 1);
+            out[i].cents -= cut;
+            remaining -= cut;
+          });
+          while (remaining > 0) {  // only if the last target item was tiny
+            const i = idx.reduce((best, j) => (out[j].cents > out[best].cents ? j : best), idx[0]);
+            const cut = Math.min(remaining, out[i].cents - 1);
+            if (cut <= 0) break;
+            out[i].cents -= cut;
+            remaining -= cut;
+          }
+        }
+        return out;
+      }
+
+      function updateClaimSummary() {
+        const list = claimItemCents();
+        const gross = list.reduce((a, b) => a + b.cents, 0);
+        const off = discounts.reduce((a, d) => a + Math.max(0, Math.round((parseFloat(d.amount) || 0) * 100)), 0);
+        claimSummary.textContent = off > 0
+          ? `Items ${formatMoney(gross)} − discounts ${formatMoney(off)} = ${formatMoney(gross - off)}`
+          : (gross > 0 ? `Total ${formatMoney(gross)}` : "");
+      }
+
+      function renderDiscountInputs() {
+        // Target choices: all items, or every distinct item name (with a count for repeats).
+        const counts = new Map();
+        for (const it of items) {
+          const n = it.name.trim();
+          if (n) counts.set(n, (counts.get(n) || 0) + 1);
+        }
+        discountsContainer.innerHTML = discounts.map((d, i) => {
+          const names = new Set(counts.keys());
+          if (d.target) names.add(d.target);  // keep a target whose item was renamed, so it's visible
+          const options = [`<option value="">All items</option>`].concat(
+            Array.from(names).map((n) => {
+              const c = counts.get(n) || 0;
+              const label = c > 1 ? `${n} (×${c})` : (c === 0 ? `${n} (missing)` : n);
+              return `<option value="${escapeHtml(n)}" ${d.target === n ? "selected" : ""}>${escapeHtml(label)}</option>`;
+            })
+          ).join("");
+          return `
+            <div class="item-row-box">
+              <input type="text" class="input-control light discount-name" placeholder="Discount" value="${escapeHtml(d.name)}" style="flex:2;" />
+              <input type="number" step="0.01" min="0.01" class="input-control light discount-amount" placeholder="Off ($)" value="${escapeHtml(d.amount)}" style="flex:1;" />
+              <select class="input-control light discount-target" style="flex:2;" aria-label="Applies to">${options}</select>
+              <button type="button" class="small-btn remove-discount-btn" data-idx="${i}">X</button>
+            </div>
+          `;
+        }).join("");
+
+        discountsContainer.querySelectorAll(".discount-name").forEach((inp, i) => inp.addEventListener("input", () => { discounts[i].name = inp.value; }));
+        discountsContainer.querySelectorAll(".discount-amount").forEach((inp, i) => inp.addEventListener("input", () => { discounts[i].amount = inp.value; updateClaimSummary(); }));
+        discountsContainer.querySelectorAll(".discount-target").forEach((sel, i) => sel.addEventListener("change", () => { discounts[i].target = sel.value; }));
+        discountsContainer.querySelectorAll(".remove-discount-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            discounts.splice(Number(btn.dataset.idx), 1);
+            renderDiscountInputs();
+          });
+        });
+        updateClaimSummary();
       }
       renderClaimInputs();
 
       mount.querySelector(".add-claim-item-btn").addEventListener("click", () => {
         items.push({ name: "", price: "", claimedByMe: false });
         renderClaimInputs();
+      });
+
+      mount.querySelector(".add-discount-btn").addEventListener("click", () => {
+        discounts.push({ name: "", amount: "", target: "" });
+        renderDiscountInputs();
       });
 
       // Receipt scanning: OCR on the server, then pre-fill the items for review.
@@ -2350,11 +2459,19 @@
 
           if (newItems.length) {
             items = newItems;
+            discounts = (Array.isArray(result?.discounts) ? result.discounts : []).map((d) => ({
+              name: d.name || "Discount",
+              amount: (Number(d.amount_cents) / 100).toFixed(2),
+              target: d.applies_to || "",
+            }));
             renderClaimInputs();
             const nameInput = mount.querySelector(".exp-name-input");
             if (!nameInput.value.trim()) nameInput.value = "Receipt";
-            const total = newItems.reduce((a, b) => a + Math.round(parseFloat(b.price) * 100), 0);
-            scanStatus.textContent = `Found ${newItems.length} item${newItems.length === 1 ? "" : "s"}, ${formatMoney(total)}. Check them before adding.`;
+            const total = Number(result?.items_sum_cents || 0) + Math.max(0, extra);
+            const discountNote = discounts.length
+              ? ` with ${discounts.length} discount${discounts.length === 1 ? "" : "s"} (check what ${discounts.length === 1 ? "it applies" : "they apply"} to)`
+              : "";
+            scanStatus.textContent = `Found ${newItems.length} item${newItems.length === 1 ? "" : "s"}${discountNote}, ${formatMoney(total)}. Check them before adding.`;
           } else {
             scanStatus.textContent = "No items recognised. Add them by hand or try another photo.";
           }
@@ -2439,13 +2556,11 @@
               }),
             });
           } else if (mode === "claim") {
-            const parsedItems = items
-              .map((it) => ({
-                name: it.name.trim() || "Item",
-                price_cents: Math.round((parseFloat(it.price) || 0) * 100),
-                claimant_user_ids: it.claimedByMe ? [uid] : [],
-              }))
-              .filter((it) => it.price_cents > 0);
+            const parsedItems = applyDiscounts(claimItemCents(), discounts).map((it) => ({
+              name: it.name,
+              price_cents: it.cents,
+              claimant_user_ids: it.claimedByMe ? [uid] : [],
+            }));
             if (!parsedItems.length) throw new Error("Add at least one item with a valid price.");
             const totalCents = parsedItems.reduce((a, b) => a + b.price_cents, 0);
 
