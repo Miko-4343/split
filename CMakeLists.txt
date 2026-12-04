@@ -16,6 +16,7 @@ add_library(split_data STATIC
     data/methods/ledger/ledger_methods.cpp  
     data/methods/auth/auth_methods.cpp
     data/methods/friend/friend_methods.cpp
+    data/methods/reminder/reminder_methods.cpp
 )
 
 target_include_directories(split_data PUBLIC
@@ -66,6 +67,9 @@ target_link_libraries(test_ledger PRIVATE split_data)
 
 add_executable(test_service tests/test_service.cpp)
 target_link_libraries(test_service PRIVATE split_service)
+
+add_executable(test_reminders_payments tests/test_reminders_payments.cpp)
+target_link_libraries(test_reminders_payments PRIVATE split_service)
 
 include(FetchContent)
 

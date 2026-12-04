@@ -209,7 +209,8 @@ json transferToJson(const split::data::Transfer& t) {
         {"from_user_id", t.from_user_id},
         {"to_user_id", t.to_user_id},
         {"amount_cents", t.amount_cents},
-        {"note", t.note}
+        {"note", t.note},
+        {"created_at", t.created_at}
     };
 }
 
@@ -482,6 +483,93 @@ int runServer(const ServerConfig& config) {
                 json arr = json::array();
                 for (const auto& b : bills) {
                     arr.push_back(billToJson(b));
+                }
+                return arr;
+            });
+    });
+
+    // Every payment the user sent or received, across all groups, with names.
+    svr.Get(R"(/users/(\d+)/payments)", [&](const httplib::Request& req, httplib::Response& res) {
+        auto target_id = parseIdParam(req.matches[1]);
+        if (!target_id) {
+            sendBadJson(res, "Invalid user id");
+            return;
+        }
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        if (*uid != *target_id) {
+            sendForbidden(res, "Access denied");
+            return;
+        }
+        auto r = service.getPayments(*target_id);
+        sendServiceResult<std::vector<split::data::PaymentRecord>>(
+            res, r, [](const std::vector<split::data::PaymentRecord>& payments) {
+                json arr = json::array();
+                for (const auto& p : payments) {
+                    json j = transferToJson(p.transfer);
+                    j["from_username"] = p.from_username;
+                    j["to_username"] = p.to_username;
+                    j["group_name"] = p.group_name;
+                    arr.push_back(std::move(j));
+                }
+                return arr;
+            });
+    });
+
+    // Send a reminder to someone who owes you.
+    svr.Post("/reminders", [&](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        try {
+            body = json::parse(req.body);
+        } catch (...) {
+            sendBadJson(res, "Invalid JSON body");
+            return;
+        }
+        if (!body.contains("to_user_id") || !body["to_user_id"].is_number_integer()) {
+            sendBadJson(res, "to_user_id is required");
+            return;
+        }
+        const int64_t amount = body.contains("amount_cents") && body["amount_cents"].is_number_integer()
+                                   ? body["amount_cents"].get<int64_t>()
+                                   : 0;
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        auto r = service.sendReminder(*uid, body["to_user_id"].get<int64_t>(), amount,
+                                      body.value("note", ""));
+        if (!r.ok() && r.status == split::service::ServiceStatus::Conflict) {
+            setCorsHeaders(res);
+            res.status = 429;
+            res.set_content(json{{"error", r.error}}.dump(), "application/json");
+            return;
+        }
+        sendServiceResult<int64_t>(
+            res, r, [](const int64_t& id) { return json{{"id", id}}; }, 201);
+    });
+
+    // Reminders other people sent me in the last week (newest per person).
+    svr.Get("/reminders", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        auto r = service.getRecentReminders(*uid);
+        sendServiceResult<std::vector<split::data::Reminder>>(
+            res, r, [](const std::vector<split::data::Reminder>& list) {
+                json arr = json::array();
+                for (const auto& m : list) {
+                    arr.push_back({{"id", m.id},
+                                   {"from_user_id", m.from_user_id},
+                                   {"from_username", m.from_username},
+                                   {"amount_cents", m.amount_cents},
+                                   {"note", m.note},
+                                   {"created_at", m.created_at}});
                 }
                 return arr;
             });
