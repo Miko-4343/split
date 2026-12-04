@@ -826,6 +826,28 @@
       text-align: right;
     }
 
+    /* Claim picker: autosave status line */
+    .claim-save-status {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 6px 0 2px;
+    }
+
+    .claim-save-status.saving {
+      color: var(--text-muted);
+    }
+
+    .claim-save-status.saved {
+      color: var(--green-text);
+      font-weight: 600;
+    }
+
+    .claim-save-status.error {
+      color: var(--red);
+      font-weight: 600;
+    }
+
     /* Claim picker: items claimed only by other people */
     .claim-row.taken .member-check-label {
       opacity: 0.45;
@@ -3825,7 +3847,8 @@
       });
     }
 
-    function openClaimPicker(billId, bill, details) {
+    // notice: { text, type } shown in the claim screen's status line (e.g. "Saved").
+    function openClaimPicker(billId, bill, details, notice = null) {
       const panel = document.getElementById("claim-picker-panel");
       const uid = Number(state.user?.id);
       const members = state.currentGroupDetail?.members || [];
@@ -3891,7 +3914,7 @@
           <div style="font-weight:700;">Claim items: ${escapeHtml(bill?.note || `Expense #${billId}`)}</div>
           <button id="close-claim-picker" type="button" class="small-btn">Close</button>
         </div>
-        <div class="group-sub">Each item's price is divided evenly among everyone who claims it.</div>
+        <div class="group-sub">Tick what you had. Each item's price is split evenly between everyone who claims it.</div>
         <div id="claim-items-rows">
           ${items.map((it) => {
             const checked = it.claimants.includes(uid);
@@ -3919,7 +3942,9 @@
             `;
           }).join("")}
         </div>
-        <button id="save-claims-btn" type="button" class="submit-btn green" style="height:44px; margin-top:4px;">Save my claimed items</button>
+        <div id="claim-save-status" class="claim-save-status ${notice ? notice.type : ""}" aria-live="polite">
+          ${notice ? escapeHtml(notice.text) : "Changes save automatically."}
+        </div>
         ${deleteHtml}
       `;
 
@@ -3932,37 +3957,38 @@
           cb.checked = true;
           row.classList.remove("taken");
           btn.remove();
+          saveClaims();
         });
       });
+      panel.querySelectorAll(".claim-item-cb").forEach((cb) => cb.addEventListener("change", saveClaims));
       wireDelete();
-      document.getElementById("save-claims-btn").addEventListener("click", async () => {
-        hideBanner(appBanner);
-        const saveBtn = document.getElementById("save-claims-btn");
-        saveBtn.disabled = true;
-        saveBtn.textContent = "Saving...";
 
-        const claimedItemIds = Array.from(panel.querySelectorAll(".claim-item-cb"))
-          .filter((cb) => cb.checked)
-          .map((cb) => Number(cb.dataset.itemId));
-
+      // Saves straight away on every tick/untick, so closing the panel or
+      // tapping elsewhere can never drop a claim.
+      async function saveClaims() {
+        const status = document.getElementById("claim-save-status");
+        const boxes = Array.from(panel.querySelectorAll(".claim-item-cb"));
+        const claimedItemIds = boxes.filter((cb) => cb.checked).map((cb) => Number(cb.dataset.itemId));
+        boxes.forEach((cb) => { cb.disabled = true; });
+        status.className = "claim-save-status saving";
+        status.textContent = "Saving...";
+        const scrollY = window.scrollY;
         try {
           await apiFetch(`/bills/${billId}/claims`, {
             method: "POST",
-            body: JSON.stringify({
-              claimed_item_ids: claimedItemIds,
-            }),
+            body: JSON.stringify({ claimed_item_ids: claimedItemIds }),
           });
-
-          panel.classList.add("hidden");
-          showBanner(appBanner, "Updated claimed items.", "info");
-          await loadGroupDetails(state.currentGroupId);
+          const fresh = await apiFetch(`/bills/${billId}`);
+          await loadGroupDetails(state.currentGroupId);  // refresh cards and balances
+          openClaimPicker(billId, fresh?.bill || bill, fresh, { text: "Saved \u2713", type: "saved" });
         } catch (err) {
-          showBanner(appBanner, err.message, "error");
-        } finally {
-          saveBtn.disabled = false;
-          saveBtn.textContent = "Save my claimed items";
+          // Show what is actually stored, with the reason it didn't save.
+          let fresh = details;
+          try { fresh = await apiFetch(`/bills/${billId}`); } catch (_) {}
+          openClaimPicker(billId, fresh?.bill || bill, fresh, { text: `Couldn't save: ${err.message}`, type: "error" });
         }
-      });
+        window.scrollTo(0, scrollY);
+      }
     }
 
     document.getElementById("group-balance-btn").addEventListener("click", async () => {
