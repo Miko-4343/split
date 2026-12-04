@@ -1,6 +1,3 @@
-# Example: add the "split" service to your existing docker-compose.yml,
-# on the same network as your nginx container. Paths assume this file sits
-# in the repo's deploy/ folder; change "context" if you put it elsewhere.
 services:
   split:
     build:
@@ -8,12 +5,15 @@ services:
     container_name: split
     restart: unless-stopped
     volumes:
-      - split-data:/data   # SQLite database survives rebuilds
+      - split-data:/data      # SQLite database survives rebuilds
     expose:
-      - "8080"             # reachable by nginx on the compose network only
-    # To test without nginx, swap "expose" for:
-    # ports:
-    #   - "8080:8080"
+      - "8080"                # only nginx can reach it
+    networks:
+      - new-portfolio_webnet
 
 volumes:
   split-data:
+
+networks:
+  new-portfolio_webnet:
+    external: true
