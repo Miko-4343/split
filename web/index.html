@@ -979,7 +979,7 @@
       padding-bottom: env(safe-area-inset-bottom, 0px);
       background-color: var(--nav-bg);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       align-items: center;
       z-index: 30;
     }
@@ -1039,38 +1039,597 @@
       transform: scale(1.12);
     }
 
-    /* ---------------- WIDER SCREENS ---------------- */
-    /* Keep the phone layout, centred, so desktop matches the app. */
-    @media (min-width: 600px) {
-      body {
-        background-color: #dfe7e3;
-      }
+    /* ---------------- SMALL SHARED PIECES ---------------- */
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
 
-      .auth-screen,
-      .app-shell {
-        max-width: var(--app-width);
-        margin: 0 auto;
-        box-shadow: 0 0 40px rgba(16, 24, 32, 0.12);
-      }
+    .page-title.brand {
+      color: var(--green);
+      font-size: 26px;
+    }
 
-      .auth-screen {
-        min-height: 100dvh;
-      }
+    .header-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--green);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 500;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
-      .bottom-nav {
-        left: 50%;
-        right: auto;
-        width: var(--app-width);
-        transform: translateX(-50%);
-      }
+    .header-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
+    .link-btn {
+      border: none;
+      background: none;
+      color: var(--green);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+
+    .pill-btn {
+      border: 1.5px solid var(--green);
+      background-color: var(--green);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .pill-btn.outline {
+      background-color: var(--surface);
+      color: var(--green);
+    }
+
+    .empty-note {
+      background-color: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .amt-settled {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* ---------------- HOME ---------------- */
+    .home-balance-card {
+      border-radius: var(--radius-card);
+      padding: 22px 22px 20px;
+      background: linear-gradient(160deg, #1f6b52 0%, #2a7a5f 55%, #3d8a6e 100%);
+      color: #ffffff;
+      box-shadow: 0 12px 26px rgba(31, 107, 82, 0.22);
+    }
+
+    .home-balance-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .home-balance-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding-top: 14px;
+    }
+
+    .home-balance-split > div + div {
+      border-left: 1px solid rgba(255, 255, 255, 0.22);
+      padding-left: 18px;
+    }
+
+    .home-split-label {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .home-split-value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .home-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0 6px;
+    }
+
+    .home-action {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+    }
+
+    .home-action-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background-color: var(--mint-soft);
+      color: var(--green);
+      display: grid;
+      place-items: center;
+    }
+
+    .home-action-icon.solid {
+      background-color: var(--mint);
+      color: var(--green-dark);
+    }
+
+    .home-action-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .home-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 22px 0 12px;
+    }
+
+    .home-section-head h3 {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .home-section-meta {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .group-avatar.person {
+      background-color: var(--mint-soft);
+      color: var(--green);
+      font-size: 15px;
+    }
+
+    .group-avatar.person.you-owe {
+      background-color: var(--red-soft);
+      color: #b0283b;
+    }
+
+    .attention-card {
+      padding: 16px;
+      gap: 12px;
+    }
+
+    .recent-card {
+      gap: 14px;
+    }
+
+    .recent-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background-color: var(--input);
+      color: #4b5258;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .recent-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .recent-amounts {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .recent-note {
+      font-size: 13px;
+      margin-top: 3px;
+    }
+
+    .recent-note span {
+      font-weight: 600;
+    }
+
+    /* ---------------- FRIENDS ---------------- */
+    .friends-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background-color: #e7efec;
+      border-radius: var(--radius-card);
+      padding: 22px 20px;
+    }
+
+    .friends-summary > div {
+      text-align: center;
+    }
+
+    .friends-summary > div + div {
+      border-left: 1px solid #d3ded9;
+    }
+
+    .friends-summary-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .friends-summary-value {
+      font-size: 26px;
+    }
+
+    .friend-sub {
+      font-family: var(--font-ui) !important;
+      font-size: 13px;
+    }
+
+    .friend-amt {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .friends-actions {
+      gap: 10px;
+    }
+
+    .friends-actions .submit-btn {
+      height: 44px;
+    }
+
+    /* ---------------- PROFILE ROWS ---------------- */
+    .profile-section-label {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin: 10px 0 -2px 2px;
+    }
+
+    .menu-row {
+      width: 100%;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-field);
+      box-shadow: var(--shadow-card);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .menu-row > svg {
+      width: 22px;
+      height: 22px;
+      color: #3a4045;
+      flex-shrink: 0;
+    }
+
+    .menu-row-label {
+      flex: 1;
+      font-size: 15px;
+    }
+
+    .menu-row-chevron {
+      font-size: 22px;
+      line-height: 1;
+      color: #3a4045;
+    }
+
+    @media (hover: hover) {
+      .home-action:hover,
+      .menu-row:hover {
+        box-shadow: var(--shadow-lift);
+      }
+      .pill-btn:hover {
+        background-color: var(--green-dark);
+      }
+      .pill-btn.outline:hover {
+        background-color: var(--mint-soft);
+      }
       .nav-btn:hover {
         color: #c4cbd1;
       }
-
       .nav-btn.active:hover,
       .nav-btn[data-tab="add-expense"].active:hover {
         color: var(--mint-active);
+      }
+    }
+
+    /* ================================================================
+       RESPONSIVE
+       phone (default) -> tablet (768px+) -> desktop (1024px+)
+       ================================================================ */
+
+    /* ---------- tablet ---------- */
+    @media (min-width: 768px) {
+      .auth-screen {
+        justify-content: center;
+        align-items: center;
+        padding: 40px 24px;
+      }
+
+      .auth-sheet {
+        min-height: auto;
+        max-width: 460px;
+        border-radius: 32px;
+        padding: 44px 40px 40px;
+        box-shadow: 0 24px 60px rgba(16, 24, 32, 0.16);
+      }
+
+      .app-main,
+      .top-header-inner {
+        max-width: 760px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .app-main {
+        padding: 28px 24px 36px;
+      }
+
+      .top-header {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+
+      /* Lists of cards become two columns. */
+      #groups-list,
+      #friends-list,
+      #total-balance-breakdown-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      /* Forms stay a comfortable reading width. */
+      #view-add-group,
+      #view-pay,
+      #view-group-expense,
+      #view-add-expense-tab,
+      #view-profile {
+        max-width: 620px;
+        margin: 0 auto;
+      }
+
+      .profile-avatar-box {
+        margin: 0 0 8px;
+        width: 100%;
+        border-radius: var(--radius-card);
+      }
+
+      .bottom-nav {
+        padding-left: max(24px, calc((100% - 760px) / 2));
+        padding-right: max(24px, calc((100% - 760px) / 2));
+      }
+    }
+
+    /* ---------- desktop: side menu instead of the bottom bar ---------- */
+    @media (min-width: 1024px) {
+      :root {
+        --sidebar: 248px;
+      }
+
+      .app-shell {
+        padding-bottom: 0;
+        padding-left: var(--sidebar);
+      }
+
+      .app-main,
+      .top-header-inner {
+        max-width: 1080px;
+      }
+
+      .app-main {
+        padding: 32px 40px 48px;
+      }
+
+      .top-header {
+        padding: 22px 40px 18px;
+      }
+
+      .bottom-nav {
+        top: 0;
+        bottom: 0;
+        right: auto;
+        width: var(--sidebar);
+        height: auto;
+        padding: 28px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+
+      .bottom-nav::before {
+        content: "Debill";
+        font-size: 26px;
+        font-weight: 700;
+        color: #ffffff;
+        padding: 0 14px 22px;
+        letter-spacing: -0.01em;
+      }
+
+      .nav-btn {
+        height: 48px;
+        flex: none;
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 0 14px;
+        border-radius: 14px;
+        color: #aeb6bd;
+      }
+
+      .nav-btn span {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        font-size: 15px;
+        font-weight: 500;
+      }
+
+      .nav-btn svg,
+      .nav-btn.active svg {
+        width: 22px;
+        height: 22px;
+        transform: none;
+      }
+
+      .nav-btn.active {
+        background-color: rgba(156, 211, 181, 0.14);
+        color: var(--mint-active);
+      }
+
+      /* Order in the menu: Add expense button, then Home, Groups, Friends, Profile. */
+      .nav-btn[data-tab="add-expense"] { order: 0; }
+      .nav-btn[data-tab="home"] { order: 1; }
+      .nav-btn[data-tab="groups"] { order: 2; }
+      .nav-btn[data-tab="friends"] { order: 3; }
+      .nav-btn[data-tab="profile"] { order: 4; }
+
+      .nav-btn[data-tab="add-expense"],
+      .nav-btn[data-tab="add-expense"].active {
+        background-color: var(--mint);
+        color: var(--green-dark);
+        justify-content: center;
+        margin-bottom: 18px;
+        font-weight: 600;
+      }
+
+      .nav-btn[data-tab="add-expense"] svg,
+      .nav-btn[data-tab="add-expense"].active svg {
+        width: 22px;
+        height: 22px;
+        transform: none;
+      }
+
+      .nav-btn[data-tab="add-expense"] span {
+        font-weight: 600;
+      }
+
+      @media (hover: hover) {
+        .nav-btn:hover {
+          background-color: rgba(255, 255, 255, 0.06);
+          color: #e3e8ec;
+        }
+        .nav-btn.active:hover {
+          background-color: rgba(156, 211, 181, 0.18);
+          color: var(--mint-active);
+        }
+        .nav-btn[data-tab="add-expense"]:hover {
+          background-color: #a9d4bc;
+          color: var(--green-dark);
+        }
+      }
+
+      /* Home: balance and actions side by side, then two columns of lists. */
+      #view-home {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        gap: 20px;
+        align-items: stretch;
+      }
+
+      #view-home.hidden {
+        display: none !important;
+      }
+
+      .home-actions {
+        margin: 0;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .home-action {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 12px 18px;
+        font-size: 15px;
+      }
+
+      .home-columns {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 28px;
+      }
+
+      .home-section-head {
+        margin-top: 6px;
+      }
+
+      #groups-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      #view-groups .total-balance-card {
+        max-width: 520px;
+      }
+
+      #view-group-details {
+        max-width: 820px;
+        margin: 0 auto;
+      }
+
+      .friends-summary {
+        max-width: 620px;
+        margin: 0 auto;
+      }
+
+      .friends-actions {
+        max-width: 620px;
+        margin: 0 auto 14px;
+      }
+    }
+
+    @media (min-width: 1440px) {
+      #friends-list,
+      #total-balance-breakdown-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
   </style>
@@ -1156,6 +1715,68 @@
     <main id="app-main" class="app-main">
       <div id="app-banner" class="banner hidden" role="alert" aria-live="polite"></div>
 
+      <!-- 0. HOME PAGE -->
+      <section id="view-home" class="hidden">
+        <div class="home-balance-card">
+          <div class="home-balance-top">
+            <div>
+              <div class="total-balance-label">Your net balance</div>
+              <div id="home-net" class="total-balance-amount">$0.00</div>
+            </div>
+            <span id="home-net-pill" class="balance-pill">Settled</span>
+          </div>
+          <div class="home-balance-split">
+            <div>
+              <div class="home-split-label">You owe</div>
+              <div id="home-owe" class="home-split-value">$0.00</div>
+            </div>
+            <div>
+              <div class="home-split-label">Owed to you</div>
+              <div id="home-owed" class="home-split-value">$0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-actions">
+          <button id="home-add-expense" type="button" class="home-action">
+            <span class="home-action-icon solid">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span>Add expense</span>
+          </button>
+          <button id="home-settle" type="button" class="home-action">
+            <span class="home-action-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </span>
+            <span>Settle up</span>
+          </button>
+          <label class="home-action" for="home-scan-input">
+            <span class="home-action-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M7 12h10"/></svg>
+            </span>
+            <span>Scan receipt</span>
+          </label>
+          <input id="home-scan-input" type="file" class="visually-hidden" accept="image/*" capture="environment" />
+        </div>
+
+        <div class="home-columns">
+          <div class="home-col">
+            <div class="home-section-head">
+              <h3>Needs attention</h3>
+              <span id="home-attention-count" class="home-section-meta"></span>
+            </div>
+            <div id="home-attention-list" class="card-list"></div>
+          </div>
+          <div class="home-col">
+            <div class="home-section-head">
+              <h3>Recent expenses</h3>
+              <button id="home-see-all" type="button" class="link-btn">See all</button>
+            </div>
+            <div id="home-recent-list" class="card-list"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- 1. GROUPS PAGE -->
       <section id="view-groups">
         <button id="total-balance-btn" type="button" class="total-balance-card">
@@ -1166,7 +1787,7 @@
           <span id="total-balance-pill" class="balance-pill">Settled</span>
         </button>
 
-        <button id="open-add-group-btn" type="button" class="add-group-bar-btn">
+        <button id="open-add-group-btn" type="button" class="add-group-bar-btn hidden">
           <span>+ Add Group</span>
         </button>
 
@@ -1268,7 +1889,22 @@
 
       <!-- 7. FRIENDS PAGE -->
       <section id="view-friends" class="hidden">
-        <div class="card-panel">
+        <div class="friends-summary">
+          <div>
+            <div class="friends-summary-label">You are owed</div>
+            <div id="friends-owed-total" class="friends-summary-value amt-pos">$0.00</div>
+          </div>
+          <div>
+            <div class="friends-summary-label">You owe</div>
+            <div id="friends-owe-total" class="friends-summary-value amt-neg">$0.00</div>
+          </div>
+        </div>
+
+        <div class="section-heading">Active Balances</div>
+        <div id="friends-list" class="card-list"></div>
+
+        <div class="section-heading">Manage friends</div>
+        <div class="card-panel friends-actions">
           <button id="toggle-add-friend-btn" type="button" class="submit-btn green" style="margin-top:0;">add friends</button>
           <div id="add-friend-box" class="hidden" style="display:flex; gap:8px;">
             <input id="friend-username-input" type="text" class="input-control light" placeholder="Enter existing username" />
@@ -1293,8 +1929,6 @@
           </form>
         </div>
 
-        <div class="section-heading left">Friends</div>
-        <div id="friends-list" class="card-list"></div>
       </section>
 
       <!-- 8. SHORTCUT ADD EXPENSE PAGE -->
@@ -1337,7 +1971,7 @@
             <div id="profile-avatar-preview" class="group-avatar">ME</div>
             <div class="group-meta">
               <div id="profile-username-label" class="group-name">User</div>
-              <div class="group-sub">your profile picture (tap to set URL)</div>
+              <div id="profile-email-label" class="group-sub">Tap to change your picture</div>
             </div>
           </button>
 
@@ -1346,17 +1980,32 @@
             <button id="save-profile-pic-btn" type="button" class="submit-btn green" style="height:44px; margin-top:0;">Save picture URL</button>
           </div>
 
-          <button id="report-bug-btn" type="button" class="group-item-card">
+          <div class="profile-section-label">Account</div>
+          <button id="profile-edit-row" type="button" class="menu-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.2-2.1 3.2-3.2 5.5-3.2s4.3 1.1 5.5 3.2"/></svg>
+            <span class="menu-row-label">Edit Profile</span>
+            <span class="menu-row-chevron">&#8250;</span>
+          </button>
+
+          <div class="profile-section-label">General</div>
+          <button id="profile-invite-row" type="button" class="menu-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+            <span class="menu-row-label">Invite Friends</span>
+            <span class="menu-row-chevron">&#8250;</span>
+          </button>
+
+          <button id="report-bug-btn" type="button" class="menu-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9h8v6a4 4 0 0 1-8 0V9zM9 9V7a3 3 0 0 1 6 0v2M4 13h4M16 13h4M5 8l3 2M19 8l-3 2M5 19l3-2M19 19l-3-2"/></svg>
             <div class="group-meta">
-              <div class="group-name">Report a bug</div>
+              <div class="menu-row-label">Report a bug</div>
               <div id="report-bug-message" class="group-sub hidden" style="color:var(--text-main); font-weight:600; margin-top:6px;">
                 Send us an email at alexander.jedrzejowski@gmail.com
               </div>
             </div>
-            <span>&#8250;</span>
+            <span class="menu-row-chevron">&#8250;</span>
           </button>
 
-          <button id="logout-btn" type="button" class="submit-btn secondary">Sign out</button>
+          <button id="logout-btn" type="button" class="submit-btn secondary" style="margin-top:12px;">Sign out</button>
 
           <button id="delete-account-btn" type="button" class="submit-btn danger" style="margin-top:12px;">Delete account</button>
 
@@ -1390,6 +2039,13 @@
           <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4z"/>
         </svg>
         <span>Add expense</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="home" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>
+        </svg>
+        <span>Home</span>
       </button>
 
       <button type="button" class="nav-btn" data-tab="profile" aria-label="Profile">
@@ -1500,6 +2156,7 @@
     const registerForm = document.getElementById("register-form");
 
     const views = {
+      home: document.getElementById("view-home"),
       groups: document.getElementById("view-groups"),
       totalBalance: document.getElementById("view-total-balance"),
       addGroup: document.getElementById("view-add-group"),
@@ -1701,7 +2358,7 @@
         localStorage.setItem(USER_KEY, JSON.stringify(state.user));
         authScreen.classList.add("hidden");
         appShell.classList.remove("hidden");
-        await navigateTo("groups");
+        await navigateTo("home");
       } catch (err) {
         showBanner(authBanner, err.message, "error");
       } finally {
@@ -1756,7 +2413,12 @@
     }
 
     async function navigateTo(target) {
-      if (target === "groups") {
+      if (target === "home") {
+        setNavActive("home");
+        showView("home");
+        renderHomeHeader();
+        await loadHomePage();
+      } else if (target === "groups") {
         setNavActive("groups");
         showView("groups");
         renderHeader({
@@ -1815,6 +2477,184 @@
       btn.addEventListener("click", () => navigateTo(btn.dataset.tab));
     });
 
+
+    // ---------------- HOME ----------------
+    function greetingWord() {
+      const h = new Date().getHours();
+      return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    }
+
+    function renderHomeHeader() {
+      const uname = state.user?.username || "there";
+      const avatar = state.profilePic
+        ? `<img src="${escapeHtml(state.profilePic)}" alt="" />`
+        : escapeHtml(initials(uname));
+      headerContent.innerHTML = `
+        <div style="min-width:0;">
+          <div class="page-title brand">Debill</div>
+          <div class="page-subtitle">${greetingWord()}, ${escapeHtml(uname)}</div>
+        </div>
+        <button id="home-avatar-btn" type="button" class="header-avatar" aria-label="Profile">${avatar}</button>
+      `;
+      document.getElementById("home-avatar-btn").addEventListener("click", () => navigateTo("profile"));
+    }
+
+    async function loadHomePage() {
+      const attention = document.getElementById("home-attention-list");
+      const recent = document.getElementById("home-recent-list");
+      attention.innerHTML = `<div class="group-sub">Loading...</div>`;
+      recent.innerHTML = "";
+      const uid = Number(state.user?.id);
+
+      try {
+        await Promise.all([refreshGroups(), syncFriendsFromServer().catch(() => {})]);
+      } catch (_) {}
+      const peers = await computePeerBalances();
+
+      // Balance card
+      const owed = peers.filter((p) => p.netCents > 0).reduce((a, p) => a + p.netCents, 0);
+      const owe = peers.filter((p) => p.netCents < 0).reduce((a, p) => a - p.netCents, 0);
+      const net = owed - owe;
+      document.getElementById("home-net").textContent = formatMoney(Math.abs(net));
+      document.getElementById("home-net-pill").textContent = net > 0 ? "You are owed" : net < 0 ? "You owe" : "Settled";
+      document.getElementById("home-owe").textContent = formatMoney(owe);
+      document.getElementById("home-owed").textContent = formatMoney(owed);
+
+      // Needs attention: people with open balances, biggest first.
+      const open = peers.slice().sort((a, b) =>
+        Math.abs(b.netCents) - Math.abs(a.netCents) || a.name.localeCompare(b.name));
+      document.getElementById("home-attention-count").textContent = open.length ? `${open.length} open` : "";
+      attention.innerHTML = open.length
+        ? open.slice(0, 5).map((p, i) => {
+            const scope = p.scopes.map((sc) => sc.groupName).filter((n, j, a) => a.indexOf(n) === j).join(", ");
+            const theyOwe = p.netCents > 0;
+            const amt = `<span class="${theyOwe ? "amt-pos" : "amt-neg"}">${formatMoney(Math.abs(p.netCents))}</span>`;
+            const line = theyOwe ? `owes you ${amt} for ${escapeHtml(scope)}` : `you owe ${amt} for ${escapeHtml(scope)}`;
+            return `
+              <div class="group-item-card attention-card" style="cursor:default;">
+                <div class="group-avatar person ${theyOwe ? "owes-you" : "you-owe"}">${escapeHtml(initials(p.name))}</div>
+                <div class="group-meta">
+                  <div class="group-name">${escapeHtml(p.name)}</div>
+                  <div class="group-sub">${line}</div>
+                </div>
+                ${theyOwe
+                  ? `<button type="button" class="pill-btn outline" data-remind="${i}">Remind</button>`
+                  : `<button type="button" class="pill-btn" data-pay="${i}">Pay</button>`}
+              </div>
+            `;
+          }).join("")
+        : `<div class="empty-note">You're all settled up.</div>`;
+
+      attention.querySelectorAll("[data-remind]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = open[Number(btn.dataset.remind)];
+          const scope = p.scopes.map((sc) => sc.groupName).filter((n, j, a) => a.indexOf(n) === j).join(", ");
+          shareOrCopy(
+            { title: "Debill reminder", text: `Hi ${p.name}, quick reminder from Debill: you owe me ${formatMoney(p.netCents)} for ${scope}.` },
+            `Reminder copied. Paste it to ${p.name}.`
+          );
+        });
+      });
+      attention.querySelectorAll("[data-pay]").forEach((btn) => {
+        btn.addEventListener("click", () => payPeer(open[Number(btn.dataset.pay)]));
+      });
+
+      // Recent expenses across all my groups (newest first).
+      const lists = await Promise.all(state.groups.map(async (g) => {
+        try {
+          const bRes = await apiFetch(`/groups/${g.id}/bills`);
+          const bills = Array.isArray(bRes) ? bRes : (bRes?.bills || []);
+          return bills.map((b) => ({ bill: b, group: g }));
+        } catch (_) {
+          return [];
+        }
+      }));
+      const latest = lists.flat()
+        .sort((a, b) => Number(b.bill.id ?? b.bill.bill_id) - Number(a.bill.id ?? a.bill.bill_id))
+        .slice(0, 5);
+      const withDetails = await Promise.all(latest.map(async (x) => {
+        let details = null;
+        try { details = await apiFetch(`/bills/${Number(x.bill.id ?? x.bill.bill_id)}`); } catch (_) {}
+        return { ...x, details };
+      }));
+
+      recent.innerHTML = withDetails.length
+        ? withDetails.map(({ bill, group, details }) => {
+            const impact = computeUserExpenseImpact(uid, bill, details);
+            const total = Number(bill.total_cents ?? details?.bill?.total_cents ?? 0);
+            let note = `<span class="amt-settled">not involved</span>`;
+            if (!impact.excluded) {
+              note = impact.deltaCents > 0 ? `<span class="amt-pos">you're owed ${formatMoney(impact.deltaCents)}</span>`
+                : impact.deltaCents < 0 ? `<span class="amt-neg">you owe ${formatMoney(-impact.deltaCents)}</span>`
+                : `<span class="amt-settled">settled</span>`;
+            }
+            return `
+              <button type="button" class="expense-square clickable recent-card" data-group-id="${group.id}">
+                <span class="recent-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>
+                </span>
+                <div class="group-meta">
+                  <div class="expense-name">${escapeHtml(bill.note || details?.bill?.note || "Expense")}</div>
+                  <div class="expense-payer">in ${escapeHtml(group.name)}</div>
+                </div>
+                <div class="recent-amounts">
+                  <div class="expense-amt">${formatMoney(total)}</div>
+                  <div class="recent-note">${note}</div>
+                </div>
+              </button>
+            `;
+          }).join("")
+        : `<div class="empty-note">No expenses yet. Add one to get started.</div>`;
+      recent.querySelectorAll(".recent-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.currentGroupId = Number(card.dataset.groupId);
+          navigateTo("groupDetails");
+        });
+      });
+    }
+
+    // Opens the right payment screen for what I owe this person: the group's
+    // Pay page if the debt is in a group, otherwise the friend payment form.
+    async function payPeer(p) {
+      const worst = p.scopes.slice().sort((a, b) => a.cents - b.cents)[0];
+      const amount = (Math.abs(worst ? worst.cents : p.netCents) / 100).toFixed(2);
+      if (worst && worst.groupId) {
+        state.currentGroupId = worst.groupId;
+        await navigateTo("pay");
+        const toSel = document.getElementById("pay-to-select");
+        if ([...toSel.options].some((o) => Number(o.value) === p.id)) toSel.value = String(p.id);
+        document.getElementById("pay-amount-input").value = amount;
+      } else {
+        await navigateTo("friends");
+        openFriendPayment(p.name, "to_friend", amount);
+      }
+    }
+
+    function openFriendPayment(username, direction, amount) {
+      refreshFriendSelects();
+      document.getElementById("friend-payment-form").classList.remove("hidden");
+      const target = document.getElementById("friend-pay-target");
+      if (username && [...target.options].some((o) => o.value === username)) target.value = username;
+      if (direction) document.getElementById("friend-pay-direction").value = direction;
+      if (amount) document.getElementById("friend-pay-amount").value = amount;
+      document.getElementById("friend-payment-form").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    document.getElementById("home-add-expense").addEventListener("click", () => navigateTo("add-expense"));
+    document.getElementById("home-settle").addEventListener("click", async () => {
+      await navigateTo("friends");
+      openFriendPayment(null, null, null);
+    });
+    document.getElementById("home-see-all").addEventListener("click", () => navigateTo("groups"));
+    // Scan from Home: keep the photo, open Add expense, and scan it there.
+    document.getElementById("home-scan-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      state.pendingScanFile = file;
+      navigateTo("add-expense");
+    });
+
     // ---------------- GROUPS & TOTAL BALANCE ----------------
     function extractGroupNetForUser(balancesPayload, userId) {
       const list = Array.isArray(balancesPayload)
@@ -1824,9 +2664,8 @@
       return Number(found?.net_cents ?? found?.balance_cents ?? 0);
     }
 
-    async function loadGroupsPage() {
-      const listEl = document.getElementById("groups-list");
-      listEl.innerHTML = `<div class="group-sub">Loading groups...</div>`;
+    // Loads my groups, with my net balance in each, into state.groups.
+    async function refreshGroups() {
       const uid = Number(state.user?.id);
       let groups = [];
       try {
@@ -1857,6 +2696,13 @@
       );
 
       state.groups = enriched;
+      return enriched;
+    }
+
+    async function loadGroupsPage() {
+      const listEl = document.getElementById("groups-list");
+      listEl.innerHTML = `<div class="group-sub">Loading groups...</div>`;
+      const enriched = await refreshGroups();
       const groupTotalCents = enriched.reduce((sum, g) => sum + g.net_cents, 0);
       const directTotalCents = getFriendsForCurrentUser().reduce((sum, f) => sum + Number(f.net_cents || 0), 0);
       const totalCents = groupTotalCents + directTotalCents;
@@ -1866,7 +2712,7 @@
         totalCents > 0 ? "You are owed" : totalCents < 0 ? "You owe" : "Settled";
 
       if (!enriched.length) {
-        listEl.innerHTML = `<div class="group-sub" style="text-align:center; padding:18px;">No groups yet. Tap "+ Add Group" to create one.</div>`;
+        listEl.innerHTML = `<div class="group-sub" style="text-align:center; padding:18px;">No groups yet. Tap + to create one.</div>`;
         return;
       }
 
@@ -1902,51 +2748,50 @@
     document.getElementById("total-balance-btn").addEventListener("click", () => navigateTo("totalBalance"));
     document.getElementById("open-add-group-btn").addEventListener("click", () => navigateTo("addGroup"));
 
-    async function loadTotalBalanceBreakdown() {
-      const container = document.getElementById("total-balance-breakdown-list");
-      container.innerHTML = `<div class="group-sub">Calculating balances...</div>`;
+    // Everyone I have an unsettled balance with: every group I'm in plus direct
+    // (non-group) balances with friends. Positive netCents = they owe me.
+    // Returns [{ id, name, netCents, scopes: [{ groupId, groupName, cents }] }].
+    async function computePeerBalances() {
       const myId = Number(state.user?.id);
       const peerMap = new Map();
+      const add = (id, name, groupId, groupName, cents) => {
+        if (!cents) return;
+        if (!peerMap.has(id)) peerMap.set(id, { id, name, netCents: 0, scopes: [] });
+        const entry = peerMap.get(id);
+        entry.netCents += cents;
+        entry.scopes.push({ groupId, groupName, cents });
+      };
 
-      try {
-        await syncFriendsFromServer();
-      } catch (_) {}
-
-      for (const g of state.groups) {
+      await Promise.all(state.groups.map(async (g) => {
         let members = [];
         try {
           const mRes = await apiFetch(`/groups/${g.id}/members`);
           members = Array.isArray(mRes) ? mRes : (mRes?.members || []);
         } catch (_) {}
-
-        for (const m of members) {
+        await Promise.all(members.map(async (m) => {
           const otherId = Number(m.user_id ?? m.id);
-          if (!otherId || otherId === myId) continue;
-          const name = m.username || m.name || `User #${otherId}`;
-          let pairNet = 0;
+          if (!otherId || otherId === myId) return;
           try {
             const pRes = await apiFetch(`/balances/pair?group_id=${g.id}&user_id=${myId}&other_user_id=${otherId}`);
-            pairNet = Number(pRes?.net_cents ?? 0);
+            add(otherId, m.username || m.name || `User #${otherId}`, g.id, g.name, Number(pRes?.net_cents ?? 0));
           } catch (_) {}
-          if (pairNet !== 0) {
-            if (!peerMap.has(otherId)) peerMap.set(otherId, { name, netCents: 0, groups: new Set() });
-            const entry = peerMap.get(otherId);
-            entry.netCents += pairNet;
-            entry.groups.add(g.name);
-          }
-        }
-      }
+        }));
+      }));
 
       for (const f of getFriendsForCurrentUser()) {
-        const net = Number(f.net_cents || 0);
-        if (net !== 0) {
-          const peerId = Number(f.user_id);
-          if (!peerMap.has(peerId)) peerMap.set(peerId, { name: f.username, netCents: 0, groups: new Set() });
-          const entry = peerMap.get(peerId);
-          entry.netCents += net;
-          entry.groups.add("Direct (no group)");
-        }
+        add(Number(f.user_id), f.username, null, "Direct (no group)", Number(f.net_cents || 0));
       }
+      return Array.from(peerMap.values()).filter((r) => r.netCents !== 0);
+    }
+
+    async function loadTotalBalanceBreakdown() {
+      const container = document.getElementById("total-balance-breakdown-list");
+      container.innerHTML = `<div class="group-sub">Calculating balances...</div>`;
+      try {
+        await syncFriendsFromServer();
+      } catch (_) {}
+      const peers = await computePeerBalances();
+      const peerMap = new Map(peers.map((p) => [p.id, { ...p, groups: new Set(p.scopes.map((sc) => sc.groupName)) }]));
 
       const rows = Array.from(peerMap.values()).filter((r) => r.netCents !== 0);
       if (!rows.length) {
@@ -2744,11 +3589,13 @@
       const scanWarnings = mount.querySelector(".scan-receipt-warnings");
 
       scanBtn.addEventListener("click", () => scanInput.click());
-      scanInput.addEventListener("change", async () => {
+      scanInput.addEventListener("change", () => {
         const file = scanInput.files && scanInput.files[0];
         scanInput.value = "";  // allow re-selecting the same photo
-        if (!file) return;
+        if (file) scanFile(file);
+      });
 
+      async function scanFile(file) {
         scanBtn.disabled = true;
         scanStatus.textContent = "Reading receipt...";
         scanWarnings.classList.add("hidden");
@@ -2798,7 +3645,7 @@
         } finally {
           scanBtn.disabled = false;
         }
-      });
+      }
 
       tabs.forEach((t) => {
         t.addEventListener("click", () => {
@@ -2895,6 +3742,14 @@
           btn.disabled = false;
         }
       });
+
+      // A photo picked with "Scan receipt" on Home: switch to Claim items and scan it.
+      if (state.pendingScanFile) {
+        const file = state.pendingScanFile;
+        state.pendingScanFile = null;
+        mount.querySelector('.seg-tab[data-mode="claim"]').click();
+        scanFile(file);
+      }
     }
 
     // ---------------- PAY PAGE ----------------
@@ -3079,28 +3934,50 @@
 
       refreshFriendSelects();
       const list = document.getElementById("friends-list");
-      const friends = getFriendsForCurrentUser();
-      if (!friends.length) {
-        list.innerHTML = `<div class="group-sub" style="text-align:center; padding:18px;">No friends yet. Tap "add friends" above.</div>`;
+      if (!state.groups.length) {
+        try { await refreshGroups(); } catch (_) {}
+      }
+      const peers = await computePeerBalances();
+      const owed = peers.filter((p) => p.netCents > 0).reduce((a, p) => a + p.netCents, 0);
+      const owe = peers.filter((p) => p.netCents < 0).reduce((a, p) => a - p.netCents, 0);
+      document.getElementById("friends-owed-total").textContent = formatMoney(owed);
+      document.getElementById("friends-owe-total").textContent = formatMoney(owe);
+
+      // Friends first, then anyone else I share a balance with in a group.
+      const byId = new Map(peers.map((p) => [p.id, p]));
+      const rows = getFriendsForCurrentUser().map((f) => ({
+        id: Number(f.user_id),
+        name: f.username,
+        netCents: byId.get(Number(f.user_id))?.netCents || 0,
+        scopes: byId.get(Number(f.user_id))?.scopes || [],
+      }));
+      for (const p of peers) {
+        if (!rows.some((r) => r.id === p.id)) rows.push(p);
+      }
+      rows.sort((a, b) => Math.abs(b.netCents) - Math.abs(a.netCents) || a.name.localeCompare(b.name));
+
+      if (!rows.length) {
+        list.innerHTML = `<div class="group-sub" style="text-align:center; padding:18px;">No friends yet. Add one under "Manage friends".</div>`;
         return;
       }
 
-      list.innerHTML = friends.map((f) => {
-        const sharedGroups = state.groups.filter((g) => g.net_cents !== 0).map((g) => g.name);
-        const net = Number(f.net_cents || 0);
-        let status = "Settled";
-        if (net < 0) {
-          status = `You owe <span class="amt-neg">${formatMoney(Math.abs(net))}</span>${sharedGroups.length ? ` (active groups: ${escapeHtml(sharedGroups.join(", "))})` : ""}`;
-        } else if (net > 0) {
-          status = `Owes you <span class="amt-pos">${formatMoney(net)}</span>`;
-        }
+      list.innerHTML = rows.map((r) => {
+        const scope = r.scopes.map((sc) => sc.groupName).filter((n, i, a) => a.indexOf(n) === i).join(", ");
+        const forText = scope ? ` for ${escapeHtml(scope)}` : "";
+        const sub = r.netCents > 0 ? `owes you${forText}` : r.netCents < 0 ? `you owe${forText}` : "settled up";
+        const amt = r.netCents > 0
+          ? `<span class="amt-pos">${formatMoney(r.netCents)}</span>`
+          : r.netCents < 0
+          ? `<span class="amt-neg">${formatMoney(-r.netCents)}</span>`
+          : `<span class="amt-settled">$0.00</span>`;
         return `
-          <div class="group-item-card" style="cursor:default;">
-            <div class="group-avatar">${escapeHtml(initials(f.username))}</div>
+          <div class="group-item-card friend-card" style="cursor:default;">
+            <div class="group-avatar">${escapeHtml(initials(r.name))}</div>
             <div class="group-meta">
-              <div class="group-name">${escapeHtml(f.username)}</div>
-              <div class="group-sub">${status}</div>
+              <div class="group-name">${escapeHtml(r.name)}</div>
+              <div class="group-sub friend-sub">${sub}</div>
             </div>
+            <div class="friend-amt">${amt}</div>
           </div>
         `;
       }).join("");
@@ -3201,6 +4078,7 @@
     function renderProfilePage() {
       const uname = state.user?.username || "User";
       document.getElementById("profile-username-label").textContent = uname;
+      document.getElementById("profile-email-label").textContent = state.user?.email || "Tap to change your picture";
       document.getElementById("profile-pic-url-input").value = state.profilePic || "";
       const avatarBox = document.getElementById("profile-avatar-preview");
       avatarBox.innerHTML = state.profilePic
@@ -3212,6 +4090,35 @@
 
     document.getElementById("profile-pic-box").addEventListener("click", () => {
       document.getElementById("profile-pic-editor").classList.toggle("hidden");
+    });
+    document.getElementById("profile-edit-row").addEventListener("click", () => {
+      document.getElementById("profile-pic-editor").classList.toggle("hidden");
+    });
+
+    // Shares text through the phone's share sheet, or copies it on desktop.
+    async function shareOrCopy(payload, copiedMessage) {
+      try {
+        if (navigator.share) {
+          await navigator.share(payload);
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;  // user closed the share sheet
+      }
+      const text = [payload.text, payload.url].filter(Boolean).join(" ");
+      try {
+        await navigator.clipboard.writeText(text);
+        showBanner(appBanner, copiedMessage, "info");
+      } catch (_) {
+        showBanner(appBanner, text, "info");
+      }
+    }
+
+    document.getElementById("profile-invite-row").addEventListener("click", () => {
+      shareOrCopy(
+        { title: "Debill", text: "Split bills with me on Debill:", url: location.origin + location.pathname },
+        "Invite link copied. Send it to your friends."
+      );
     });
 
     document.getElementById("save-profile-pic-btn").addEventListener("click", async () => {
@@ -3273,7 +4180,7 @@
     if (state.token && state.user) {
       authScreen.classList.add("hidden");
       appShell.classList.remove("hidden");
-      navigateTo("groups");
+      navigateTo("home");
     } else {
       switchAuthMode("login");
     }
