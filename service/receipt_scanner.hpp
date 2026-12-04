@@ -1,0 +1,46 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace split::service {
+
+struct ScannedItem {
+    std::string name;
+    int64_t price_cents = 0;
+};
+
+struct ScannedReceipt {
+    std::vector<ScannedItem> items;
+    int64_t items_sum_cents = 0;
+    // Total printed on the receipt, if a "total" line was found.
+    std::optional<int64_t> total_cents;
+    std::vector<std::string> warnings;
+    std::string raw_text;
+};
+
+// Turns OCR text into line items and a total using plain heuristics:
+// a line ending in a price is an item, a line with a "total" keyword is the
+// total, and tax / payment / change lines are skipped. Pure function, no OCR
+// dependency, so it can be unit-tested directly.
+ScannedReceipt parseReceiptText(const std::string& text);
+
+struct OcrConfig {
+    std::string tesseract_path = "tesseract";  // looked up on PATH
+    std::string language = "eng";              // e.g. "eng", "eng+slv", "kor"
+    int timeout_seconds = 30;
+};
+
+struct OcrResult {
+    bool ok = false;
+    std::string text;
+    std::string error;
+};
+
+// Runs the Tesseract CLI on raw image bytes (PNG, JPEG, ...) and returns the
+// recognised text. Does not go through a shell.
+OcrResult runTesseract(const std::string& image_bytes, const OcrConfig& config);
+
+}  // namespace split::service

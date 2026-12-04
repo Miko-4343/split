@@ -1,6 +1,7 @@
 #include "server.hpp"
 
 #include "data/methods/sqlite_helpers.hpp"
+#include "service/receipt_scanner.hpp"
 #include "service/split_service.hpp"
 
 #include <httplib.h>
@@ -98,6 +99,17 @@ void sendBadJson(httplib::Response& res, const std::string& msg) {
     setCorsHeaders(res);
     res.status = 400;
     res.set_content(json{{"error", msg}}.dump(), "application/json");
+}
+
+// Checks magic bytes so non-images get a clear 400 instead of an OCR failure.
+bool looksLikeImage(const std::string& b) {
+    auto starts = [&](std::string_view sig) {
+        return b.size() >= sig.size() && std::string_view(b).substr(0, sig.size()) == sig;
+    };
+    return starts("\x89PNG") || starts("\xFF\xD8\xFF") ||                      // PNG, JPEG
+           (starts("RIFF") && b.size() >= 12 && b.compare(8, 4, "WEBP") == 0) ||  // WebP
+           starts(std::string_view("II*\0", 4)) || starts(std::string_view("MM\0*", 4)) ||           // TIFF
+           starts("BM") || starts("GIF8");                                       // BMP, GIF
 }
 
 std::string readFileText(const std::string& path) {
@@ -662,6 +674,76 @@ int runServer(const ServerConfig& config) {
                });
 
     // Bills: Equal
+    // Scan a receipt photo into line items. Nothing is saved: the client uses the
+    // result to pre-fill the claim-bill form so the user can review it first.
+    // Accepts multipart/form-data with an "image" file, or a raw image/* body.
+    svr.Post("/bills/scan", [&](const httplib::Request& req, httplib::Response& res) {
+        {
+            std::lock_guard<std::mutex> lock(svc_mutex);
+            if (!requireAuth(req, res)) {
+                return;
+            }
+        }
+        // OCR is slow, so it runs without holding svc_mutex.
+
+        std::string image;
+        if (req.is_multipart_form_data()) {
+            if (!req.has_file("image")) {
+                sendBadJson(res, "Missing 'image' file field");
+                return;
+            }
+            image = req.get_file_value("image").content;
+        } else {
+            image = req.body;
+        }
+
+        constexpr size_t kMaxImageBytes = 10 * 1024 * 1024;
+        if (image.empty()) {
+            sendBadJson(res, "Empty image");
+            return;
+        }
+        if (image.size() > kMaxImageBytes) {
+            setCorsHeaders(res);
+            res.status = 413;
+            res.set_content(json{{"error", "Image is larger than 10 MB"}}.dump(), "application/json");
+            return;
+        }
+        if (!looksLikeImage(image)) {
+            sendBadJson(res, "Unsupported file: upload a PNG, JPEG, WebP, TIFF, BMP or GIF image");
+            return;
+        }
+
+        split::service::OcrConfig ocr_cfg;
+        ocr_cfg.tesseract_path = config.tesseract_path;
+        ocr_cfg.language = config.ocr_lang;
+        auto ocr = split::service::runTesseract(image, ocr_cfg);
+        if (!ocr.ok) {
+            setCorsHeaders(res);
+            res.status = 502;
+            res.set_content(json{{"error", ocr.error}}.dump(), "application/json");
+            return;
+        }
+
+        auto scanned = split::service::parseReceiptText(ocr.text);
+        json items = json::array();
+        for (const auto& it : scanned.items) {
+            items.push_back({{"name", it.name}, {"price_cents", it.price_cents}});
+        }
+        setCorsHeaders(res);
+        res.status = 200;
+        res.set_content(json{
+                            {"items", items},
+                            {"items_sum_cents", scanned.items_sum_cents},
+                            {"total_cents", scanned.total_cents.has_value()
+                                                ? json(*scanned.total_cents)
+                                                : json(nullptr)},
+                            {"warnings", scanned.warnings},
+                            {"raw_text", scanned.raw_text},
+                        }
+                            .dump(),
+                        "application/json");
+    });
+
     svr.Post("/bills/equal", [&](const httplib::Request& req, httplib::Response& res) {
         json body;
         try {

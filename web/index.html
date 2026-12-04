@@ -1302,6 +1302,23 @@
       return data;
     }
 
+    // Like apiFetch, but for multipart uploads (the browser sets the Content-Type boundary).
+    async function apiUpload(path, formData) {
+      const headers = {};
+      if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+      const res = await fetch(path, { method: "POST", body: formData, headers });
+      let data = null;
+      try { data = await res.json(); } catch (_) { data = null; }
+      if (res.status === 401) {
+        logoutLocal("Session expired. Please sign in again.");
+        throw new Error("Unauthorized");
+      }
+      if (!res.ok) {
+        throw new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
     async function lookupUserByUsername(username) {
       const res = await apiFetch(`/users/lookup?username=${encodeURIComponent(username)}`);
       const userObj = res?.user || res;
@@ -2247,6 +2264,12 @@
           </div>
 
           <div class="mode-section hidden" data-section="claim">
+            <div class="scan-receipt-box" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+              <button type="button" class="small-btn scan-receipt-btn">Scan receipt</button>
+              <input type="file" class="scan-receipt-input hidden" accept="image/*" capture="environment" />
+              <span class="group-sub scan-receipt-status">Take or upload a photo to fill in the items.</span>
+            </div>
+            <div class="scan-receipt-warnings group-sub hidden" style="margin-bottom:10px; font-size:13px;"></div>
             <div class="group-sub" style="margin-bottom:6px;">Add items and prices (check "Mine" if you claim it now, or members can claim later):</div>
             <div class="claim-items-container" style="display:flex; flex-direction:column; gap:8px;"></div>
             <button type="button" class="small-btn add-claim-item-btn" style="margin-top:8px;">+ Add item</button>
@@ -2291,6 +2314,61 @@
       mount.querySelector(".add-claim-item-btn").addEventListener("click", () => {
         items.push({ name: "", price: "", claimedByMe: false });
         renderClaimInputs();
+      });
+
+      // Receipt scanning: OCR on the server, then pre-fill the items for review.
+      const scanBtn = mount.querySelector(".scan-receipt-btn");
+      const scanInput = mount.querySelector(".scan-receipt-input");
+      const scanStatus = mount.querySelector(".scan-receipt-status");
+      const scanWarnings = mount.querySelector(".scan-receipt-warnings");
+
+      scanBtn.addEventListener("click", () => scanInput.click());
+      scanInput.addEventListener("change", async () => {
+        const file = scanInput.files && scanInput.files[0];
+        scanInput.value = "";  // allow re-selecting the same photo
+        if (!file) return;
+
+        scanBtn.disabled = true;
+        scanStatus.textContent = "Reading receipt...";
+        scanWarnings.classList.add("hidden");
+        try {
+          const form = new FormData();
+          form.append("image", file);
+          const result = await apiUpload("/bills/scan", form);
+          const scanned = Array.isArray(result?.items) ? result.items : [];
+
+          const newItems = scanned.map((it) => ({
+            name: it.name || "Item",
+            price: (Number(it.price_cents) / 100).toFixed(2),
+            claimedByMe: false,
+          }));
+          // Keep the bill equal to the receipt total (tax, service, or an OCR misread to fix).
+          const extra = Number(result?.total_cents || 0) - Number(result?.items_sum_cents || 0);
+          if (newItems.length && extra > 0) {
+            newItems.push({ name: "Difference to receipt total", price: (extra / 100).toFixed(2), claimedByMe: false });
+          }
+
+          if (newItems.length) {
+            items = newItems;
+            renderClaimInputs();
+            const nameInput = mount.querySelector(".exp-name-input");
+            if (!nameInput.value.trim()) nameInput.value = "Receipt";
+            const total = newItems.reduce((a, b) => a + Math.round(parseFloat(b.price) * 100), 0);
+            scanStatus.textContent = `Found ${newItems.length} item${newItems.length === 1 ? "" : "s"}, ${formatMoney(total)}. Check them before adding.`;
+          } else {
+            scanStatus.textContent = "No items recognised. Add them by hand or try another photo.";
+          }
+
+          const warnings = Array.isArray(result?.warnings) ? result.warnings : [];
+          if (warnings.length) {
+            scanWarnings.innerHTML = warnings.map((w) => `&#9888; ${escapeHtml(w)}`).join("<br>");
+            scanWarnings.classList.remove("hidden");
+          }
+        } catch (err) {
+          scanStatus.textContent = `Scan failed: ${err.message}`;
+        } finally {
+          scanBtn.disabled = false;
+        }
       });
 
       tabs.forEach((t) => {
