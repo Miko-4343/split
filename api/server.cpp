@@ -728,10 +728,19 @@ int runServer(const ServerConfig& config) {
         for (const auto& it : scanned.items) {
             items.push_back({{"name", it.name}, {"price_cents", it.price_cents}});
         }
+        json discounts = json::array();
+        for (const auto& d : scanned.discounts) {
+            discounts.push_back({
+                {"name", d.name},
+                {"amount_cents", d.amount_cents},
+                {"applies_to", d.applies_to.has_value() ? json(*d.applies_to) : json(nullptr)},
+            });
+        }
         setCorsHeaders(res);
         res.status = 200;
         res.set_content(json{
                             {"items", items},
+                            {"discounts", discounts},
                             {"items_sum_cents", scanned.items_sum_cents},
                             {"total_cents", scanned.total_cents.has_value()
                                                 ? json(*scanned.total_cents)

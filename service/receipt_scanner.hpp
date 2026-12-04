@@ -12,8 +12,18 @@ struct ScannedItem {
     int64_t price_cents = 0;
 };
 
+struct ScannedDiscount {
+    std::string name;
+    int64_t amount_cents = 0;  // positive: the amount taken off
+    // Best guess at which item it belongs to (all items with this name), or
+    // empty when it looks like a whole-bill discount such as a voucher.
+    std::optional<std::string> applies_to;
+};
+
 struct ScannedReceipt {
-    std::vector<ScannedItem> items;
+    std::vector<ScannedItem> items;          // prices before discounts
+    std::vector<ScannedDiscount> discounts;
+    // Items minus discounts: what should match the printed total.
     int64_t items_sum_cents = 0;
     // Total printed on the receipt, if a "total" line was found.
     std::optional<int64_t> total_cents;
