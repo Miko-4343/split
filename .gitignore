@@ -1,1 +1,10 @@
 build/
+
+# SQLite databases (local data and test output; never commit these)
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Local secrets
+.env
