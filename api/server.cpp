@@ -1,6 +1,8 @@
 #include "server.hpp"
 
+#include "data/methods/auth/auth_methods.hpp"
 #include "data/methods/sqlite_helpers.hpp"
+#include "service/mailer.hpp"
 #include "service/receipt_scanner.hpp"
 #include "service/split_service.hpp"
 
@@ -283,6 +285,17 @@ int runServer(const ServerConfig& config) {
         }
     }
 
+    if (!split::data::ensureAuthSchema(db)) {
+        std::cerr << "Failed to prepare the email verification tables\n";
+        sqlite3_close(db);
+        return 1;
+    }
+
+    const split::service::MailConfig mail_config = split::service::MailConfig::fromEnv();
+    std::cerr << (mail_config.enabled()
+                      ? "Email: sending through " + mail_config.smtp_url + "\n"
+                      : std::string("Email: SMTP_URL not set; verification codes are printed to this log\n"));
+
     SplitService service(db);
     std::mutex svc_mutex;
     httplib::Server svr;
@@ -299,9 +312,10 @@ int runServer(const ServerConfig& config) {
         return auth.substr(prefix.size());
     };
 
-    // Caller must hold svc_mutex before calling requireAuth
-    auto requireAuth = [&](const httplib::Request& req,
-                           httplib::Response& res) -> std::optional<int64_t> {
+    // Any valid session, verified or not. Only for the verification endpoints,
+    // /auth/me and logout. Caller must hold svc_mutex.
+    auto requireSession = [&](const httplib::Request& req,
+                              httplib::Response& res) -> std::optional<int64_t> {
         auto auth_res = service.authenticateToken(extractBearerToken(req));
         if (!auth_res.ok()) {
             setCorsHeaders(res);
@@ -310,6 +324,48 @@ int runServer(const ServerConfig& config) {
             return std::nullopt;
         }
         return *auth_res.value;
+    };
+
+    // A valid session whose email is verified; everything else in the API uses
+    // this. Caller must hold svc_mutex before calling requireAuth.
+    auto requireAuth = [&](const httplib::Request& req,
+                           httplib::Response& res) -> std::optional<int64_t> {
+        auto uid = requireSession(req, res);
+        if (!uid) {
+            return std::nullopt;
+        }
+        if (!service.isEmailVerified(*uid)) {
+            setCorsHeaders(res);
+            res.status = 403;
+            res.set_content(json{{"error", "Verify your email to continue"},
+                                 {"code", "email_not_verified"}}
+                                .dump(),
+                            "application/json");
+            return std::nullopt;
+        }
+        return uid;
+    };
+
+    // Emails a verification code. Must be called WITHOUT holding svc_mutex
+    // (talking to the mail server can take a few seconds).
+    auto sendVerificationEmail = [&](const SplitService::EmailCode& c) -> split::service::MailResult {
+        return split::service::sendMail(
+            mail_config,
+            split::service::buildVerificationEmail(c.email, c.username, c.code,
+                                                   SplitService::kEmailCodeTtlSeconds / 60));
+    };
+
+    // Account info for the sign-in responses and /auth/me. Caller holds svc_mutex.
+    auto accountJson = [&](int64_t uid) {
+        json j = {{"user_id", uid},
+                  {"email_verified", service.isEmailVerified(uid)},
+                  {"resend_in", service.emailCodeResendWait(uid)}};
+        auto u = service.getUser(uid);
+        if (u.ok()) {
+            j["username"] = u.value->username;
+            j["email"] = u.value->email;
+        }
+        return j;
     };
 
     auto sendForbidden = [](httplib::Response& res, const std::string& msg) {
@@ -360,19 +416,37 @@ int runServer(const ServerConfig& config) {
             return;
         }
 
-        std::lock_guard<std::mutex> lock(svc_mutex);
-        auto r = service.registerWithPassword(
-            body.value("username", ""),
-            body.value("email", ""),
-            body.value("password", ""),
-            body.value("photo_url", ""),
-            body.value("bio", ""));
-        sendServiceResult<AuthSession>(
-            res, r,
-            [](const AuthSession& s) {
-                return json{{"user_id", s.user_id}, {"token", s.token}};
-            },
-            201);
+        json out;
+        std::optional<SplitService::EmailCode> code;
+        {
+            std::lock_guard<std::mutex> lock(svc_mutex);
+            auto r = service.registerWithPassword(
+                body.value("username", ""),
+                body.value("email", ""),
+                body.value("password", ""),
+                body.value("photo_url", ""),
+                body.value("bio", ""));
+            if (!r.ok()) {
+                sendServiceResult<AuthSession>(
+                    res, r, [](const AuthSession&) { return json{}; }, 201);
+                return;
+            }
+            out = accountJson(r.value->user_id);
+            out["token"] = r.value->token;
+            auto c = service.createEmailVerificationCode(r.value->user_id);
+            if (c.ok()) {
+                code = *c.value;
+                out["resend_in"] = SplitService::kEmailCodeResendSeconds;
+            }
+        }
+        if (code) {
+            auto sent = sendVerificationEmail(*code);
+            out["email_sent"] = sent.ok;
+            if (!sent.ok) out["email_error"] = sent.error;
+        }
+        setCorsHeaders(res);
+        res.status = 201;
+        res.set_content(out.dump(), "application/json");
     });
 
     svr.Post("/auth/login", [&](const httplib::Request& req, httplib::Response& res) {
@@ -384,19 +458,107 @@ int runServer(const ServerConfig& config) {
             return;
         }
 
+        json out;
+        std::optional<SplitService::EmailCode> code;
+        {
+            std::lock_guard<std::mutex> lock(svc_mutex);
+            auto r = service.loginWithPassword(body.value("login", ""), body.value("password", ""));
+            if (!r.ok()) {
+                sendServiceResult<AuthSession>(
+                    res, r, [](const AuthSession&) { return json{}; }, 200);
+                return;
+            }
+            if (!service.isEmailVerified(r.value->user_id)) {
+                // Fails quietly within the resend cooldown; the earlier code still works.
+                auto c = service.createEmailVerificationCode(r.value->user_id);
+                if (c.ok()) code = *c.value;
+            }
+            out = accountJson(r.value->user_id);
+            out["token"] = r.value->token;
+        }
+        if (code) {
+            auto sent = sendVerificationEmail(*code);
+            out["email_sent"] = sent.ok;
+            if (!sent.ok) out["email_error"] = sent.error;
+        }
+        setCorsHeaders(res);
+        res.status = 200;
+        res.set_content(out.dump(), "application/json");
+    });
+
+    // Who am I, and is my email verified? Works before verification.
+    svr.Get("/auth/me", [&](const httplib::Request& req, httplib::Response& res) {
         std::lock_guard<std::mutex> lock(svc_mutex);
-        auto r = service.loginWithPassword(body.value("login", ""), body.value("password", ""));
-        sendServiceResult<AuthSession>(
-            res, r,
-            [](const AuthSession& s) {
-                return json{{"user_id", s.user_id}, {"token", s.token}};
-            },
-            200);
+        auto uid = requireSession(req, res);
+        if (!uid) {
+            return;
+        }
+        setCorsHeaders(res);
+        res.set_content(accountJson(*uid).dump(), "application/json");
+    });
+
+    svr.Post("/auth/verify-email", [&](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        try {
+            body = json::parse(req.body);
+        } catch (...) {
+            sendBadJson(res, "Invalid JSON body");
+            return;
+        }
+        std::string code;
+        if (body.contains("code") && body["code"].is_string()) {
+            code = body["code"].get<std::string>();
+        } else if (body.contains("code") && body["code"].is_number_integer()) {
+            code = std::to_string(body["code"].get<int64_t>());
+            code.insert(0, code.size() < 6 ? 6 - code.size() : 0, '0');  // leading zeros
+        }
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireSession(req, res);
+        if (!uid) {
+            return;
+        }
+        auto r = service.verifyEmailCode(*uid, code);
+        sendServiceResult<bool>(res, r, [](const bool& ok) { return json{{"verified", ok}}; });
+    });
+
+    svr.Post("/auth/resend-code", [&](const httplib::Request& req, httplib::Response& res) {
+        std::optional<SplitService::EmailCode> code;
+        {
+            std::lock_guard<std::mutex> lock(svc_mutex);
+            auto uid = requireSession(req, res);
+            if (!uid) {
+                return;
+            }
+            auto c = service.createEmailVerificationCode(*uid);
+            if (!c.ok()) {
+                setCorsHeaders(res);
+                res.status = c.status == split::service::ServiceStatus::Conflict ? 429
+                                                                                 : toHttpStatus(c.status);
+                res.set_content(json{{"error", c.error},
+                                     {"resend_in", service.emailCodeResendWait(*uid)}}
+                                    .dump(),
+                                "application/json");
+                return;
+            }
+            code = *c.value;
+        }
+        auto sent = sendVerificationEmail(*code);
+        setCorsHeaders(res);
+        if (!sent.ok) {
+            res.status = 502;
+            res.set_content(json{{"error", "Couldn't send the email: " + sent.error},
+                                 {"resend_in", SplitService::kEmailCodeResendSeconds}}
+                                .dump(),
+                            "application/json");
+            return;
+        }
+        res.set_content(json{{"sent", true}, {"resend_in", SplitService::kEmailCodeResendSeconds}}.dump(),
+                        "application/json");
     });
 
     svr.Post("/auth/logout", [&](const httplib::Request& req, httplib::Response& res) {
         std::lock_guard<std::mutex> lock(svc_mutex);
-        auto uid = requireAuth(req, res);
+        auto uid = requireSession(req, res);
         if (!uid) {
             return;
         }
