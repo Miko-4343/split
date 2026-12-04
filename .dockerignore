@@ -1,0 +1,7 @@
+.git
+build
+data/*.db
+data/*.db-shm
+data/*.db-wal
+Dockerfile
+deploy
