@@ -1933,6 +1933,7 @@
           const totalCents = Number(bill.total_cents ?? details?.bill?.total_cents ?? 0);
           const modeStr = String(bill.split_mode ?? details?.bill?.split_mode ?? "").toLowerCase();
           const hasItems = (details?.items && details.items.length > 0) || modeStr === "claim";
+          const iPaid = Number(bill.payer_id ?? details?.bill?.payer_id) === uid;
 
           const impact = computeUserExpenseImpact(uid, bill, details);
           let amtDisplay = `<span class="amt-excluded">excluded</span>`;
@@ -1943,7 +1944,7 @@
           }
 
           return `
-            <button type="button" class="expense-square ${hasItems ? "clickable" : ""}" data-bill-id="${bid}" data-has-items="${hasItems ? "1" : "0"}">
+            <button type="button" class="expense-square ${hasItems || iPaid ? "clickable" : ""}" data-bill-id="${bid}" data-has-items="${hasItems ? "1" : "0"}">
               <div>
                 <div class="expense-name">${escapeHtml(label)}</div>
                 <div class="expense-payer">${escapeHtml(impact.roleNote)} &middot; Total ${formatMoney(totalCents)}${hasItems ? " &middot; Tap to claim items" : ""}</div>
@@ -1990,9 +1991,43 @@
           }))
         : [];
 
+      // Only the person who paid may delete an expense (the API enforces this too).
+      const isPayer = Number(bill?.payer_id) === uid;
+      const deleteHtml = isPayer
+        ? `<button id="delete-expense-btn" type="button" class="submit-btn danger" style="height:44px; margin-top:8px;">Delete expense</button>`
+        : "";
+      const wireDelete = () => {
+        const btn = document.getElementById("delete-expense-btn");
+        if (!btn) return;
+        btn.addEventListener("click", async () => {
+          const label = bill?.note || `Expense #${billId}`;
+          if (!window.confirm(`Delete "${label}"? This removes it and everyone's share of it, and can't be undone.`)) return;
+          hideBanner(appBanner);
+          btn.disabled = true;
+          try {
+            await apiFetch(`/bills/${billId}`, { method: "DELETE" });
+            panel.classList.add("hidden");
+            showBanner(appBanner, `Deleted "${label}".`, "info");
+            await loadGroupDetails(state.currentGroupId);
+          } catch (err) {
+            showBanner(appBanner, err.message, "error");
+            btn.disabled = false;
+          }
+        });
+      };
+
       if (!items.length) {
         panel.classList.remove("hidden");
-        panel.innerHTML = `<div style="font-weight:700;">${escapeHtml(bill?.note || `Expense #${billId}`)}</div><div class="group-sub">No itemized list stored for this bill.</div>`;
+        panel.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-weight:700;">${escapeHtml(bill?.note || `Expense #${billId}`)}</div>
+            <button id="close-claim-picker" type="button" class="small-btn">Close</button>
+          </div>
+          <div class="group-sub">Total ${formatMoney(Number(bill?.total_cents || 0))}. No itemized list stored for this expense.</div>
+          ${deleteHtml}
+        `;
+        document.getElementById("close-claim-picker").addEventListener("click", () => panel.classList.add("hidden"));
+        wireDelete();
         return;
       }
 
@@ -2026,9 +2061,11 @@
           }).join("")}
         </div>
         <button id="save-claims-btn" type="button" class="submit-btn green" style="height:44px; margin-top:4px;">Save my claimed items</button>
+        ${deleteHtml}
       `;
 
       document.getElementById("close-claim-picker").addEventListener("click", () => panel.classList.add("hidden"));
+      wireDelete();
       document.getElementById("save-claims-btn").addEventListener("click", async () => {
         hideBanner(appBanner);
         const saveBtn = document.getElementById("save-claims-btn");
