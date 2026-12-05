@@ -826,6 +826,265 @@
       text-align: right;
     }
 
+    /* Header bell */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-icon-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .header-icon-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 10px;
+      background-color: var(--red);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 19px;
+      text-align: center;
+      border: 2px solid var(--surface);
+      box-sizing: content-box;
+    }
+
+    .nav-btn .nav-badge {
+      position: absolute;
+      top: 16px;
+      left: calc(50% + 6px);
+      right: auto;
+      width: auto;
+      height: 19px;
+      clip: auto;
+      overflow: visible;
+      border-color: var(--nav-bg);
+    }
+
+    .notif-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .notif-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-field);
+      padding: 12px 10px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .notif-row.unread {
+      background-color: var(--mint-soft);
+    }
+
+    .notif-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: var(--input);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .notif-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .notif-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .notif-quote {
+      margin-top: 4px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .notif-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--green);
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Even split preview */
+    .split-preview {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-field);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background-color: var(--surface);
+    }
+
+    .split-preview svg {
+      width: 36px;
+      height: 36px;
+      padding: 7px;
+      border-radius: 10px;
+      background-color: var(--mint-soft);
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .split-preview-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .split-preview-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Claim panel */
+    .claim-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 10px 0 2px;
+    }
+
+    .claim-count {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .claim-price {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-left: 4px;
+    }
+
+    .claim-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .claim-mine {
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .claim-split {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .claim-row.mine {
+      background-color: var(--mint-soft);
+      border-radius: 12px;
+      padding-left: 8px;
+      padding-right: 8px;
+      border-bottom-color: transparent;
+    }
+
+    .add-missing {
+      margin-top: 10px;
+      border: 1px dashed #c9d3cf;
+      border-radius: var(--radius-field);
+      padding: 10px 12px;
+    }
+
+    .add-missing summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--green);
+      list-style: none;
+      text-align: center;
+    }
+
+    .add-missing summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .add-missing-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .claim-summary-box {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .claim-summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+    }
+
+    .claim-summary-row.unclaimed {
+      color: #b0660c;
+      font-size: 14px;
+    }
+
+    .claim-summary-row.all-claimed {
+      color: var(--green-text);
+      font-size: 14px;
+    }
+
+    .unclaimed-note {
+      color: #b0660c;
+      font-weight: 600;
+    }
+
     /* Claim picker: autosave status line */
     .claim-save-status {
       font-size: 13px;
@@ -849,12 +1108,8 @@
     }
 
     /* Claim picker: items claimed only by other people */
-    .claim-row.taken .member-check-label {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .claim-row.taken .claim-item-cb {
-      cursor: not-allowed;
+    .claim-row.taken .member-check-label > div {
+      opacity: 0.55;
     }
 
     .item-row-box {
@@ -2416,6 +2671,7 @@
       </button>
 
       <button type="button" class="nav-btn" data-tab="home" aria-label="Home">
+        <span class="notif-badge nav-badge hidden"></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>
         </svg>
@@ -2875,9 +3131,17 @@
           <div class="page-title brand">Debill</div>
           <div class="page-subtitle">${greetingWord()}, ${escapeHtml(uname)}</div>
         </div>
-        <button id="home-avatar-btn" type="button" class="header-avatar" aria-label="Profile">${avatar}</button>
+        <div class="header-actions">
+          <button id="notif-btn" type="button" class="header-icon-btn" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
+            <span class="notif-badge hidden"></span>
+          </button>
+          <button id="home-avatar-btn" type="button" class="header-avatar" aria-label="Profile">${avatar}</button>
+        </div>
       `;
       document.getElementById("home-avatar-btn").addEventListener("click", () => navigateTo("profile"));
+      document.getElementById("notif-btn").addEventListener("click", openNotifications);
+      updateNotifBadges();
     }
 
     async function loadHomePage() {
@@ -2890,6 +3154,7 @@
       try {
         await Promise.all([refreshGroups(), syncFriendsFromServer().catch(() => {})]);
       } catch (_) {}
+      refreshNotifications();   // the bell updates on its own, no need to wait for balances
       const [peers] = await Promise.all([computePeerBalances(), loadReminders(), loadPaymentsData()]);
       state.homePeers = peers;
       renderHomePayments();
@@ -3105,6 +3370,116 @@
       mail: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>`,
       check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg>`,
     };
+
+    // ---------------- NOTIFICATIONS ----------------
+    state.notifs = { unread: 0, items: [] };
+
+    function updateNotifBadges() {
+      const n = Number(state.notifs?.unread || 0);
+      const label = n > 9 ? "9+" : String(n);
+      document.querySelectorAll(".notif-badge").forEach((b) => {
+        b.textContent = label;
+        b.classList.toggle("hidden", n === 0);
+      });
+      const btn = document.getElementById("notif-btn");
+      if (btn) btn.setAttribute("aria-label", n ? `Notifications, ${n} unread` : "Notifications");
+    }
+
+    async function refreshNotifications() {
+      if (!state.token) return;
+      try {
+        const data = await apiFetch("/notifications");
+        state.notifs = { unread: Number(data?.unread || 0), items: Array.isArray(data?.items) ? data.items : [] };
+        updateNotifBadges();
+      } catch (_) {}
+    }
+
+    // Check for new notifications every 30 s while the app is open and visible.
+    setInterval(() => {
+      if (document.visibilityState === "visible" && state.token && !appShell.classList.contains("hidden")) {
+        refreshNotifications();
+      }
+    }, 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refreshNotifications();
+    });
+
+    function notifText(n) {
+      const who = `<strong>${escapeHtml(n.actor_username || "Someone")}</strong>`;
+      const what = `<strong>${escapeHtml(n.bill_note || "an expense")}</strong>`;
+      const amt = formatMoney(Math.abs(Number(n.amount_cents || 0)));
+      switch (n.kind) {
+        case "expense":
+          return Number(n.amount_cents) > 0
+            ? `${who} added ${what} &middot; you owe <span class="amt-neg">${amt}</span>`
+            : `${who} added ${what} &middot; tap to claim what you had`;
+        case "claim":
+          return Number(n.amount_cents) > 0
+            ? `${who} claimed items on ${what} &middot; owes you <span class="amt-pos">${amt}</span>`
+            : `${who} removed their claims on ${what}`;
+        case "payment":
+          return Number(n.amount_cents) > 0 ? `${who} paid you <span class="amt-pos">${amt}</span>`
+            : Number(n.amount_cents) < 0 ? `${who} recorded that you paid them <span class="amt-neg">${amt}</span>`
+            : `${who} settled up with you`;
+        case "reminder":
+          return `${who} reminded you that you owe them <span class="amt-neg">${amt}</span>${n.note ? `<div class="notif-quote">&ldquo;${escapeHtml(n.note)}&rdquo;</div>` : ""}`;
+        default:
+          return `${who} did something`;
+      }
+    }
+
+    const NOTIF_ICONS = { expense: "&#129534;", claim: "&#9989;", payment: "&#128176;", reminder: "&#128276;" };
+
+    async function openNotifications() {
+      openSheet(`${sheetHead("Notifications")}<div class="group-sub">Loading...</div>`);
+      await refreshNotifications();
+      const items = state.notifs.items;
+      openSheet(`
+        ${sheetHead("Notifications")}
+        ${items.length ? `<div class="notif-list">
+          ${items.map((n, i) => `
+            <button type="button" class="notif-row ${n.read ? "" : "unread"}" data-n="${i}">
+              <span class="notif-icon" aria-hidden="true">${NOTIF_ICONS[n.kind] || "&#8226;"}</span>
+              <span class="notif-body">
+                <span class="notif-text">${notifText(n)}</span>
+                <span class="notif-meta">${n.group_name ? `${escapeHtml(n.group_name)} &middot; ` : ""}${timeAgo(n.created_at)}</span>
+              </span>
+              ${n.read ? "" : `<span class="notif-dot" aria-label="new"></span>`}
+            </button>`).join("")}
+        </div>` : `<div class="empty-note">No notifications yet. You'll see new expenses, claims, payments and reminders here.</div>`}
+      `);
+      sheetBody.querySelectorAll("[data-n]").forEach((row) => {
+        row.addEventListener("click", () => openNotification(items[Number(row.dataset.n)]));
+      });
+      if (state.notifs.unread) {
+        try {
+          await apiFetch("/notifications/read", { method: "POST", body: "{}" });
+          state.notifs.unread = 0;
+          updateNotifBadges();
+        } catch (_) {}
+      }
+    }
+
+    async function openNotification(n) {
+      closeSheet();
+      if ((n.kind === "expense" || n.kind === "claim") && n.group_id) {
+        state.currentGroupId = Number(n.group_id);
+        await navigateTo("groupDetails");
+        const card = document.querySelector(`#group-expenses-list [data-bill-id="${Number(n.bill_id)}"]`);
+        if (card) {
+          card.scrollIntoView({ block: "center" });
+          if (card.classList.contains("clickable")) card.click();
+        }
+      } else if (n.kind === "payment") {
+        state.paymentsBack = "home";
+        await navigateTo("payments");
+      } else if (n.kind === "reminder") {
+        const peers = await computePeerBalances();
+        const p = peers.find((x) => x.id === Number(n.actor_id));
+        if (p) openSettleSheet(p, "home");
+        else showBanner(appBanner, `You're already settled up with ${n.actor_username}.`, "info");
+      }
+    }
 
     // ---------------- REMINDERS ----------------
     async function loadReminders() {
@@ -3812,6 +4187,10 @@
           const iPaid = Number(bill.payer_id ?? details?.bill?.payer_id) === uid;
 
           const impact = computeUserExpenseImpact(uid, bill, details);
+          const openItems = (details?.items || []).filter((it) => !(it.claimant_user_ids || []).length);
+          const unclaimedNote = iPaid && openItems.length
+            ? ` &middot; <span class="unclaimed-note">${openItems.length} unclaimed (${formatMoney(openItems.reduce((a, it) => a + Number(it.price_cents || 0), 0))})</span>`
+            : "";
           let amtDisplay = `<span class="amt-excluded">excluded</span>`;
           if (!impact.excluded) {
             if (impact.deltaCents > 0) amtDisplay = `<span class="amt-pos">+${formatMoney(impact.deltaCents)}</span>`;
@@ -3823,7 +4202,7 @@
             <button type="button" class="expense-square ${hasItems || iPaid ? "clickable" : ""}" data-bill-id="${bid}" data-has-items="${hasItems ? "1" : "0"}">
               <div>
                 <div class="expense-name">${escapeHtml(label)}</div>
-                <div class="expense-payer">${escapeHtml(impact.roleNote)} &middot; Total ${formatMoney(totalCents)}${hasItems ? " &middot; Tap to claim items" : ""}</div>
+                <div class="expense-payer">${escapeHtml(impact.roleNote)} &middot; Total ${formatMoney(totalCents)}${hasItems ? " &middot; Tap to claim items" : ""}${unclaimedNote}</div>
               </div>
               <div class="expense-amt">${amtDisplay}</div>
             </button>
@@ -3845,6 +4224,16 @@
           openClaimPicker(bid, freshDetails?.bill || found?.bill, freshDetails);
         });
       });
+    }
+
+    // What `userId` pays for one item, split the way the server does it:
+    // claimants sorted by id, the first ones take the leftover cents.
+    function itemShareCents(priceCents, claimants, userId) {
+      const sorted = claimants.map(Number).sort((a, b) => a - b);
+      const k = sorted.length;
+      const idx = sorted.indexOf(Number(userId));
+      if (!k || idx < 0) return 0;
+      return Math.floor(priceCents / k) + (idx < priceCents % k ? 1 : 0);
     }
 
     // notice: { text, type } shown in the claim screen's status line (e.g. "Saved").
@@ -3908,39 +4297,67 @@
         return;
       }
 
+      const mineCount = items.filter((it) => it.claimants.includes(uid)).length;
+      const myShare = items.reduce((a, it) => a + itemShareCents(it.price_cents, it.claimants, uid), 0);
+      const unclaimed = items.filter((it) => !it.claimants.length);
+      const unclaimedCents = unclaimed.reduce((a, it) => a + it.price_cents, 0);
+      const payerName = memberNameById.get(Number(bill?.payer_id)) || "the payer";
+
       panel.classList.remove("hidden");
       panel.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div style="font-weight:700;">Claim items: ${escapeHtml(bill?.note || `Expense #${billId}`)}</div>
           <button id="close-claim-picker" type="button" class="small-btn">Close</button>
         </div>
-        <div class="group-sub">Tick what you had. Each item's price is split evenly between everyone who claims it.</div>
+        <div class="claim-head">
+          <span>Tap what you had</span>
+          <span class="claim-count">${mineCount} of ${items.length} selected</span>
+        </div>
         <div id="claim-items-rows">
           ${items.map((it) => {
             const checked = it.claimants.includes(uid);
-            // Claimed only by other people: dimmed and locked, unless you choose to share it.
+            // Claimed only by other people: dimmed, but still tappable to share it.
             const takenByOthers = it.claimants.length > 0 && !checked;
-            const splitCount = Math.max(1, it.claimants.length);
-            const perPerson = Math.round(it.price_cents / splitCount);
-            const claimantNames = it.claimants.length
-              ? it.claimants.map((cid) => memberNameById.get(cid) || `User #${cid}`).join(", ")
-              : "Unclaimed";
+            const names = it.claimants.map((cid) => cid === uid ? "you" : (memberNameById.get(cid) || `User #${cid}`));
+            const who = it.claimants.length ? `Claimed by ${names.join(", ")}` : "Unclaimed";
+            const k = it.claimants.length;
+            const right = checked
+              ? `<span class="claim-mine">${formatMoney(itemShareCents(it.price_cents, it.claimants, uid))}</span>${k > 1 ? `<span class="claim-split">split ${k} ways</span>` : ""}`
+              : takenByOthers
+              ? `<span class="claim-split">tap to share<br>${formatMoney(Math.ceil(it.price_cents / (k + 1)))} each</span>`
+              : `<span class="claim-split">${formatMoney(it.price_cents)}</span>`;
             return `
-              <div class="member-row claim-row ${takenByOthers ? "taken" : ""}">
+              <div class="member-row claim-row ${takenByOthers ? "taken" : ""} ${checked ? "mine" : ""}">
                 <label class="member-check-label">
-                  <input type="checkbox" class="claim-item-cb" data-item-id="${it.id}" ${checked ? "checked" : ""} ${takenByOthers ? "disabled" : ""} />
+                  <input type="checkbox" class="claim-item-cb" data-item-id="${it.id}" ${checked ? "checked" : ""} />
                   <div>
-                    <div>${escapeHtml(it.name)} (${formatMoney(it.price_cents)})</div>
-                    <div class="group-sub" style="font-size:12px;">Claimed by: ${escapeHtml(claimantNames)}</div>
+                    <div>${escapeHtml(it.name)} <span class="claim-price">${formatMoney(it.price_cents)}</span></div>
+                    <div class="group-sub" style="font-size:12px;">${escapeHtml(who)}</div>
                   </div>
                 </label>
-                <span style="display:flex; align-items:center; gap:8px;">
-                  <span class="group-sub">${it.claimants.length ? `Split ${splitCount}x (${formatMoney(perPerson)})` : "$0.00"}</span>
-                  ${takenByOthers ? `<button type="button" class="small-btn share-item-btn" title="Also claim this item and split its price">Share</button>` : ""}
-                </span>
+                <span class="claim-right">${right}</span>
               </div>
             `;
           }).join("")}
+        </div>
+
+        <details class="add-missing">
+          <summary>+ Add a missing item</summary>
+          <div class="add-missing-row">
+            <input id="missing-name" type="text" class="input-control light" placeholder="Item name" maxlength="120" />
+            <input id="missing-price" type="number" step="0.01" min="0.01" class="input-control light" placeholder="Price" />
+          </div>
+          <label class="member-check-label" style="font-size:14px; margin:8px 0;">
+            <input id="missing-mine" type="checkbox" checked /> It's mine
+          </label>
+          <button id="missing-add" type="button" class="small-btn">Add item</button>
+          <div class="group-sub" style="font-size:12px; margin-top:6px;">Adds it to the receipt total. Use it for things that were left off.</div>
+        </details>
+
+        <div class="claim-summary-box">
+          <div class="claim-summary-row"><span>Your share</span><strong>${formatMoney(myShare)}</strong></div>
+          ${unclaimed.length ? `<div class="claim-summary-row unclaimed"><span>Unclaimed: ${unclaimed.length} item${unclaimed.length === 1 ? "" : "s"}</span><strong>${formatMoney(unclaimedCents)}</strong></div>
+          <div class="group-sub" style="font-size:12px;">${isPayer ? "You're covering these until someone claims them." : `${escapeHtml(payerName)} covers these until someone claims them.`}</div>` : `<div class="claim-summary-row all-claimed"><span>Every item is claimed</span><span>&#10003;</span></div>`}
         </div>
         <div id="claim-save-status" class="claim-save-status ${notice ? notice.type : ""}" aria-live="polite">
           ${notice ? escapeHtml(notice.text) : "Changes save automatically."}
@@ -3948,18 +4365,32 @@
         ${deleteHtml}
       `;
 
-      document.getElementById("close-claim-picker").addEventListener("click", () => panel.classList.add("hidden"));
-      panel.querySelectorAll(".share-item-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const row = btn.closest(".claim-row");
-          const cb = row.querySelector(".claim-item-cb");
-          cb.disabled = false;
-          cb.checked = true;
-          row.classList.remove("taken");
-          btn.remove();
-          saveClaims();
-        });
+      document.getElementById("missing-add").addEventListener("click", async () => {
+        const status = document.getElementById("claim-save-status");
+        const name = document.getElementById("missing-name").value.trim();
+        const price = Math.round((parseFloat(document.getElementById("missing-price").value) || 0) * 100);
+        if (!name || price <= 0) {
+          status.className = "claim-save-status error";
+          status.textContent = "Enter the item's name and price.";
+          return;
+        }
+        status.className = "claim-save-status saving";
+        status.textContent = "Adding...";
+        try {
+          await apiFetch(`/bills/${billId}/items`, {
+            method: "POST",
+            body: JSON.stringify({ name, price_cents: price, claim: document.getElementById("missing-mine").checked }),
+          });
+          const fresh = await apiFetch(`/bills/${billId}`);
+          await loadGroupDetails(state.currentGroupId);
+          openClaimPicker(billId, fresh?.bill || bill, fresh, { text: `Added ${name} \u2713`, type: "saved" });
+        } catch (err) {
+          status.className = "claim-save-status error";
+          status.textContent = `Couldn't add: ${err.message}`;
+        }
       });
+
+      document.getElementById("close-claim-picker").addEventListener("click", () => panel.classList.add("hidden"));
       panel.querySelectorAll(".claim-item-cb").forEach((cb) => cb.addEventListener("change", saveClaims));
       wireDelete();
 
@@ -4169,6 +4600,13 @@
           </div>
 
           <div class="mode-section" data-section="equal">
+            <div class="split-preview" aria-live="polite">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.6c2.2.2 3.9 1.6 4.7 4.4"/></svg>
+              <div>
+                <div class="split-preview-title">Everyone pays the same</div>
+                <div class="split-preview-sub">Enter an amount to see each person's share</div>
+              </div>
+            </div>
             <div class="group-sub" style="margin-bottom:6px;">Included members (uncheck to exclude from bill):</div>
             ${members.map((m) => {
               const mid = Number(m.user_id ?? m.id);
@@ -4247,7 +4685,7 @@
           inp.addEventListener("change", () => renderDiscountInputs());  // refresh target names
         });
         itemsContainer.querySelectorAll(".item-price").forEach((inp, i) => inp.addEventListener("input", () => { items[i].price = inp.value; updateClaimSummary(); }));
-        itemsContainer.querySelectorAll(".item-mine-cb").forEach((cb, i) => cb.addEventListener("change", () => { items[i].claimedByMe = cb.checked; }));
+        itemsContainer.querySelectorAll(".item-mine-cb").forEach((cb, i) => cb.addEventListener("change", () => { items[i].claimedByMe = cb.checked; updateClaimSummary(); }));
         itemsContainer.querySelectorAll(".remove-item-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             items.splice(Number(btn.dataset.idx), 1);
@@ -4302,9 +4740,20 @@
         const list = claimItemCents();
         const gross = list.reduce((a, b) => a + b.cents, 0);
         const off = discounts.reduce((a, d) => a + Math.max(0, Math.round((parseFloat(d.amount) || 0) * 100)), 0);
-        claimSummary.textContent = off > 0
+        let line = off > 0
           ? `Items ${formatMoney(gross)} − discounts ${formatMoney(off)} = ${formatMoney(gross - off)}`
           : (gross > 0 ? `Total ${formatMoney(gross)}` : "");
+        if (list.length) {
+          let mine = 0;
+          try {
+            mine = applyDiscounts(list, discounts).filter((it) => it.claimedByMe).reduce((a, it) => a + it.cents, 0);
+          } catch (_) {
+            mine = list.filter((it) => it.claimedByMe).reduce((a, it) => a + it.cents, 0);
+          }
+          const picked = list.filter((it) => it.claimedByMe).length;
+          line += ` \u00b7 ${picked} of ${list.length} marked Mine (${formatMoney(mine)})`;
+        }
+        claimSummary.textContent = line;
       }
 
       function renderDiscountInputs() {
@@ -4356,6 +4805,21 @@
         discounts.push({ name: "", amount: "", target: "" });
         renderDiscountInputs();
       });
+
+      // Even split: "$2.50 per person · 4 people", updated live.
+      function updateSplitPreview() {
+        const sub = mount.querySelector(".split-preview-sub");
+        const cents = Math.round((parseFloat(mount.querySelector(".exp-amount-input").value) || 0) * 100);
+        const n = mount.querySelectorAll(".even-include-cb:checked").length;
+        if (!n) { sub.textContent = "Include at least one person"; return; }
+        if (cents <= 0) { sub.textContent = `Split between ${n} ${n === 1 ? "person" : "people"}`; return; }
+        const base = Math.floor(cents / n);
+        const each = cents % n ? `${formatMoney(base)}\u2013${formatMoney(base + 1)}` : formatMoney(base);
+        sub.textContent = `${each} per person for ${n} ${n === 1 ? "person" : "people"}`;
+      }
+      mount.querySelector(".exp-amount-input").addEventListener("input", updateSplitPreview);
+      mount.querySelectorAll(".even-include-cb").forEach((cb) => cb.addEventListener("change", updateSplitPreview));
+      updateSplitPreview();
 
       // Receipt scanning: OCR on the server, then pre-fill the items for review.
       const scanBtn = mount.querySelector(".scan-receipt-btn");

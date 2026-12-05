@@ -17,6 +17,7 @@ add_library(split_data STATIC
     data/methods/auth/auth_methods.cpp
     data/methods/friend/friend_methods.cpp
     data/methods/reminder/reminder_methods.cpp
+    data/methods/notification/notification_methods.cpp
 )
 
 target_include_directories(split_data PUBLIC
@@ -70,6 +71,9 @@ target_link_libraries(test_service PRIVATE split_service)
 
 add_executable(test_reminders_payments tests/test_reminders_payments.cpp)
 target_link_libraries(test_reminders_payments PRIVATE split_service)
+
+add_executable(test_notifications tests/test_notifications.cpp)
+target_link_libraries(test_notifications PRIVATE split_service)
 
 include(FetchContent)
 

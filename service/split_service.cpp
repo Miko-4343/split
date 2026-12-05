@@ -3,8 +3,10 @@
 #include "data/methods/auth/auth_methods.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <ctime>
+#include <set>
 #include <utility>
 
 namespace split::service {
@@ -576,6 +578,8 @@ ServiceResult<int64_t> SplitService::sendReminder(int64_t from_user_id, int64_t 
     if (!id) {
         return makeErr<int64_t>(ServiceStatus::DatabaseError, "Failed to send the reminder");
     }
+    data::createNotification(db_, to_user_id, from_user_id, "reminder", std::nullopt, std::nullopt,
+                             amount_cents, note);
     return makeOk(*id);
 }
 
@@ -585,6 +589,129 @@ ServiceResult<std::vector<data::Reminder>> SplitService::getRecentReminders(int6
     }
     const int64_t since = static_cast<int64_t>(std::time(nullptr)) - kReminderVisibleSeconds;
     return makeOk(data::listRecentRemindersTo(db_, user_id, since));
+}
+
+// ---- Notifications ----
+
+namespace {
+int64_t nowTs() { return static_cast<int64_t>(std::time(nullptr)); }
+
+int64_t owedOnBill(const std::vector<data::BillCharge>& charges, int64_t user_id) {
+    int64_t sum = 0;
+    for (const auto& ch : charges) {
+        if (ch.borrower_id == user_id) sum += ch.amount_cents;
+    }
+    return sum;
+}
+}  // namespace
+
+void SplitService::notifyBillCreated(int64_t bill_id, int64_t actor_id) {
+    if (!db_) return;
+    auto bill = data::getBillById(db_, bill_id);
+    if (!bill) return;
+    const auto charges = data::getBillCharges(db_, bill_id);
+
+    std::set<int64_t> recipients;
+    for (const auto& ch : charges) recipients.insert(ch.borrower_id);
+    if (bill->payer_id != actor_id) recipients.insert(bill->payer_id);
+    if (bill->split_mode == data::SplitMode::Claim && bill->group_id) {
+        for (const auto& m : data::listGroupMembers(db_, *bill->group_id)) recipients.insert(m.id);
+    }
+    recipients.erase(actor_id);
+    for (int64_t uid : recipients) {
+        data::createNotification(db_, uid, actor_id, "expense", bill->group_id, bill_id,
+                                 owedOnBill(charges, uid), "");
+    }
+}
+
+void SplitService::notifyClaimsChanged(int64_t bill_id, int64_t actor_id) {
+    if (!db_) return;
+    auto bill = data::getBillById(db_, bill_id);
+    if (!bill || bill->payer_id == actor_id) return;
+    const int64_t owed = owedOnBill(data::getBillCharges(db_, bill_id), actor_id);
+    auto recent = data::findRecentNotification(db_, bill->payer_id, actor_id, "claim", bill_id, nowTs() - 600);
+    if (recent) {
+        data::bumpNotification(db_, *recent, owed, /*add=*/false);
+    } else {
+        data::createNotification(db_, bill->payer_id, actor_id, "claim", bill->group_id, bill_id, owed, "");
+    }
+}
+
+void SplitService::notifyTransfer(std::optional<int64_t> group_id, int64_t actor_id, int64_t from_user_id,
+                                  int64_t to_user_id, int64_t amount_cents) {
+    if (!db_ || amount_cents <= 0) return;
+    for (int64_t party : {from_user_id, to_user_id}) {
+        if (party == actor_id) continue;
+        const int64_t signed_amount = party == to_user_id ? amount_cents : -amount_cents;
+        auto recent = data::findRecentNotification(db_, party, actor_id, "payment", std::nullopt, nowTs() - 120);
+        if (recent) {
+            data::bumpNotification(db_, *recent, signed_amount, /*add=*/true);
+        } else {
+            data::createNotification(db_, party, actor_id, "payment", group_id, std::nullopt, signed_amount, "");
+        }
+    }
+}
+
+ServiceResult<std::vector<data::Notification>> SplitService::getNotifications(int64_t user_id, int64_t limit) {
+    if (!db_) {
+        return makeErr<std::vector<data::Notification>>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    return makeOk(data::listNotifications(db_, user_id, limit > 0 ? limit : 50));
+}
+
+int64_t SplitService::unreadNotificationCount(int64_t user_id) {
+    return db_ ? data::countUnreadNotifications(db_, user_id) : 0;
+}
+
+ServiceResult<bool> SplitService::markNotificationsRead(int64_t user_id) {
+    if (!db_ || !data::markNotificationsRead(db_, user_id)) {
+        return makeErr<bool>(ServiceStatus::DatabaseError, "Failed to update notifications");
+    }
+    return makeOk(true);
+}
+
+ServiceResult<int64_t> SplitService::addClaimItem(int64_t bill_id, int64_t user_id, const std::string& name,
+                                                  int64_t price_cents, bool claim) {
+    if (!db_) {
+        return makeErr<int64_t>(ServiceStatus::DatabaseError, "Database handle is null");
+    }
+    std::string clean = name;
+    while (!clean.empty() && std::isspace(static_cast<unsigned char>(clean.back()))) clean.pop_back();
+    while (!clean.empty() && std::isspace(static_cast<unsigned char>(clean.front()))) clean.erase(0, 1);
+    if (clean.empty() || clean.size() > 120 || price_cents <= 0 || price_cents > 100000000) {
+        return makeErr<int64_t>(ServiceStatus::InvalidInput, "Enter an item name and a price above zero");
+    }
+    auto bill = data::getBillById(db_, bill_id);
+    if (!bill) {
+        return makeErr<int64_t>(ServiceStatus::NotFound, "Bill not found");
+    }
+    if (bill->split_mode != data::SplitMode::Claim) {
+        return makeErr<int64_t>(ServiceStatus::InvalidInput, "Items can only be added to a claim bill");
+    }
+    const bool allowed = bill->group_id ? data::isGroupMember(db_, *bill->group_id, user_id)
+                                        : bill->payer_id == user_id;
+    if (!allowed) {
+        return makeErr<int64_t>(ServiceStatus::Forbidden, "You can't add items to this bill");
+    }
+    auto item_id = data::addBillItem(db_, bill_id, clean, price_cents);
+    if (!item_id) {
+        return makeErr<int64_t>(ServiceStatus::DatabaseError, "Failed to add the item");
+    }
+    if (claim) {
+        std::vector<int64_t> mine;
+        for (const auto& it : data::getBillItemsWithClaims(db_, bill_id)) {
+            if (std::find(it.claimant_user_ids.begin(), it.claimant_user_ids.end(), user_id) !=
+                it.claimant_user_ids.end()) {
+                mine.push_back(it.id);
+            }
+        }
+        mine.push_back(*item_id);
+        auto r = updateBillItemClaims(bill_id, user_id, mine);
+        if (!r.ok()) {
+            return makeErr<int64_t>(r.status, "The item was added, but claiming it failed: " + r.error);
+        }
+    }
+    return makeOk(*item_id);
 }
 
 ServiceResult<std::vector<data::PaymentRecord>> SplitService::getPayments(int64_t user_id, int64_t limit) {

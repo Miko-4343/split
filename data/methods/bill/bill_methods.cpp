@@ -518,6 +518,41 @@ bool updateBillItemClaims(sqlite3* db,
     return tx.commit();
 }
 
+std::optional<int64_t> addBillItem(sqlite3* db, int64_t bill_id, const std::string& name,
+                                   int64_t price_cents) {
+    if (!db || price_cents <= 0 || name.empty()) {
+        return std::nullopt;
+    }
+    Transaction tx(db);
+    if (!tx.active()) {
+        return std::nullopt;
+    }
+    auto bill = getBillById(db, bill_id);
+    if (!bill || bill->split_mode != SplitMode::Claim) {
+        return std::nullopt;
+    }
+    Stmt ins(db, "INSERT INTO bill_items (bill_id, name, price_cents) VALUES (?, ?, ?);");
+    if (!ins ||
+        sqlite3_bind_int64(ins.get(), 1, bill_id) != SQLITE_OK ||
+        !bindText(ins.get(), 2, name) ||
+        sqlite3_bind_int64(ins.get(), 3, price_cents) != SQLITE_OK ||
+        sqlite3_step(ins.get()) != SQLITE_DONE) {
+        return std::nullopt;
+    }
+    const int64_t item_id = sqlite3_last_insert_rowid(db);
+    Stmt upd(db, "UPDATE bills SET total_cents = total_cents + ? WHERE id = ?;");
+    if (!upd ||
+        sqlite3_bind_int64(upd.get(), 1, price_cents) != SQLITE_OK ||
+        sqlite3_bind_int64(upd.get(), 2, bill_id) != SQLITE_OK ||
+        sqlite3_step(upd.get()) != SQLITE_DONE) {
+        return std::nullopt;
+    }
+    if (!tx.commit()) {
+        return std::nullopt;
+    }
+    return item_id;
+}
+
 bool deleteBill(sqlite3* db, int64_t bill_id) {
     constexpr const char* sql = "DELETE FROM bills WHERE id = ?;";
     Stmt stmt(db, sql);

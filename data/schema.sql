@@ -148,3 +148,23 @@ CREATE TABLE IF NOT EXISTS reminders (
 );
 
 CREATE INDEX IF NOT EXISTS idx_reminders_to ON reminders(to_user_id, created_at);
+
+-- In-app notifications (bell on Home). Amounts are from the recipient's point of view.
+CREATE TABLE IF NOT EXISTS notifications (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL,
+    actor_id     INTEGER NOT NULL,
+    kind         TEXT    NOT NULL CHECK (kind IN ('expense', 'claim', 'payment', 'reminder')),
+    group_id     INTEGER NULL,
+    bill_id      INTEGER NULL,
+    amount_cents INTEGER NOT NULL DEFAULT 0,
+    note         TEXT    NOT NULL DEFAULT '',
+    created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+    read_at      INTEGER NULL,
+    FOREIGN KEY (user_id)  REFERENCES users(id)  ON DELETE CASCADE,
+    FOREIGN KEY (actor_id) REFERENCES users(id)  ON DELETE CASCADE,
+    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE SET NULL,
+    FOREIGN KEY (bill_id)  REFERENCES bills(id)  ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at);
