@@ -88,6 +88,11 @@ bool updateBillItemClaims(sqlite3* db,
                           int64_t user_id,
                           const std::vector<int64_t>& claimed_item_ids);
 bool deleteBill(sqlite3* db, int64_t bill_id);
+
+// Adds an item to a Claim bill and raises the bill total by its price.
+// Returns the new item id. Claims and charges are not changed.
+std::optional<int64_t> addBillItem(sqlite3* db, int64_t bill_id, const std::string& name,
+                                   int64_t price_cents);
 bool billExists(sqlite3* db, int64_t bill_id);
 
 std::optional<Bill> getBillById(sqlite3* db, int64_t bill_id);

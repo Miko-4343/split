@@ -1,5 +1,6 @@
 #pragma once
 
+#include "data/methods/notification/notification_methods.hpp"
 #include "data/methods/reminder/reminder_methods.hpp"
 #include "data/methods/bill/bill_methods.hpp"
 #include "data/methods/friend/friend_methods.hpp"
@@ -70,6 +71,26 @@ public:
                                         int64_t amount_cents, const std::string& note);
     // Newest reminder from each person in the last week.
     ServiceResult<std::vector<data::Reminder>> getRecentReminders(int64_t user_id);
+    // ---- Notifications (bell on Home) ----
+    // Called after the action succeeded; failures to notify never fail the action.
+    // New bill: everyone who owes something on it; for claim bills, every group member.
+    void notifyBillCreated(int64_t bill_id, int64_t actor_id);
+    // Someone changed their claims: tell the payer what that person now owes.
+    // Repeated changes within 10 minutes update one notification.
+    void notifyClaimsChanged(int64_t bill_id, int64_t actor_id);
+    // A payment was recorded: tell the other party. Payments recorded by the
+    // same person within 2 minutes (one Settle up) merge into one notification.
+    void notifyTransfer(std::optional<int64_t> group_id, int64_t actor_id, int64_t from_user_id,
+                        int64_t to_user_id, int64_t amount_cents);
+    ServiceResult<std::vector<data::Notification>> getNotifications(int64_t user_id, int64_t limit = 50);
+    int64_t unreadNotificationCount(int64_t user_id);
+    ServiceResult<bool> markNotificationsRead(int64_t user_id);
+
+    // Adds a missing item to a claim bill (any group member, or the payer of a
+    // direct bill), optionally claiming it straight away. Raises the bill total.
+    ServiceResult<int64_t> addClaimItem(int64_t bill_id, int64_t user_id, const std::string& name,
+                                        int64_t price_cents, bool claim);
+
     // All payments the user sent or received, newest first, with names.
     ServiceResult<std::vector<data::PaymentRecord>> getPayments(int64_t user_id, int64_t limit = 200);
 

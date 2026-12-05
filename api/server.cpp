@@ -552,6 +552,82 @@ int runServer(const ServerConfig& config) {
             res, r, [](const int64_t& id) { return json{{"id", id}}; }, 201);
     });
 
+    // Notifications for the bell on Home.
+    svr.Get("/notifications", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        auto r = service.getNotifications(*uid);
+        if (!r.ok()) {
+            sendServiceResult<std::vector<split::data::Notification>>(
+                res, r, [](const std::vector<split::data::Notification>&) { return json{}; });
+            return;
+        }
+        json arr = json::array();
+        for (const auto& n : *r.value) {
+            arr.push_back({{"id", n.id},
+                           {"kind", n.kind},
+                           {"actor_id", n.actor_id},
+                           {"actor_username", n.actor_username},
+                           {"group_id", n.group_id ? json(*n.group_id) : json(nullptr)},
+                           {"group_name", n.group_name},
+                           {"bill_id", n.bill_id ? json(*n.bill_id) : json(nullptr)},
+                           {"bill_note", n.bill_note},
+                           {"amount_cents", n.amount_cents},
+                           {"note", n.note},
+                           {"created_at", n.created_at},
+                           {"read", n.read}});
+        }
+        setCorsHeaders(res);
+        res.set_content(json{{"unread", service.unreadNotificationCount(*uid)}, {"items", arr}}.dump(),
+                        "application/json");
+    });
+
+    svr.Post("/notifications/read", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        auto r = service.markNotificationsRead(*uid);
+        sendServiceResult<bool>(res, r, [](const bool& ok) { return json{{"read", ok}}; });
+    });
+
+    // Add an item that was missing from a claim bill (optionally claiming it).
+    svr.Post(R"(/bills/(\d+)/items)", [&](const httplib::Request& req, httplib::Response& res) {
+        auto bill_id = parseIdParam(req.matches[1]);
+        if (!bill_id) {
+            sendBadJson(res, "Invalid bill id");
+            return;
+        }
+        json body;
+        try {
+            body = json::parse(req.body);
+        } catch (...) {
+            sendBadJson(res, "Invalid JSON body");
+            return;
+        }
+        if (!body.contains("price_cents") || !body["price_cents"].is_number_integer()) {
+            sendBadJson(res, "price_cents is required");
+            return;
+        }
+        std::lock_guard<std::mutex> lock(svc_mutex);
+        auto uid = requireAuth(req, res);
+        if (!uid) {
+            return;
+        }
+        const bool claim = body.value("claim", false);
+        auto r = service.addClaimItem(*bill_id, *uid, body.value("name", ""),
+                                      body["price_cents"].get<int64_t>(), claim);
+        if (r.ok() && claim) {
+            service.notifyClaimsChanged(*bill_id, *uid);
+        }
+        sendServiceResult<int64_t>(
+            res, r, [](const int64_t& id) { return json{{"id", id}}; }, 201);
+    });
+
     // Reminders other people sent me in the last week (newest per person).
     svr.Get("/reminders", [&](const httplib::Request& req, httplib::Response& res) {
         std::lock_guard<std::mutex> lock(svc_mutex);
@@ -881,6 +957,9 @@ int runServer(const ServerConfig& config) {
             return;
         }
         auto r = service.addEqualBill(group_id, payer_id, total_cents, participants, note);
+        if (r.ok()) {
+            service.notifyBillCreated(*r.value, *uid);
+        }
         sendServiceResult<int64_t>(
             res, r, [](const int64_t& id) { return json{{"id", id}}; }, 201);
     });
@@ -931,6 +1010,9 @@ int runServer(const ServerConfig& config) {
             return;
         }
         auto r = service.addPercentBill(group_id, payer_id, total_cents, shares, note);
+        if (r.ok()) {
+            service.notifyBillCreated(*r.value, *uid);
+        }
         sendServiceResult<int64_t>(
             res, r, [](const int64_t& id) { return json{{"id", id}}; }, 201);
     });
@@ -989,6 +1071,9 @@ int runServer(const ServerConfig& config) {
             return;
         }
         auto r = service.addClaimBill(group_id, payer_id, total_cents, items, note);
+        if (r.ok()) {
+            service.notifyBillCreated(*r.value, *uid);
+        }
         sendServiceResult<int64_t>(
             res, r, [](const int64_t& id) { return json{{"id", id}}; }, 201);
     });
@@ -1058,6 +1143,9 @@ int runServer(const ServerConfig& config) {
         }
 
         auto r = service.updateBillItemClaims(*bill_id, *uid, claimed_item_ids);
+        if (r.ok()) {
+            service.notifyClaimsChanged(*bill_id, *uid);
+        }
         sendServiceResult<bool>(res, r, [](const bool& ok) { return json{{"updated", ok}}; });
     });
 
@@ -1166,6 +1254,9 @@ int runServer(const ServerConfig& config) {
             return;
         }
         auto r = service.settleTransfer(group_id, from_id, to_id, amount_cents, note);
+        if (r.ok()) {
+            service.notifyTransfer(group_id, *uid, from_id, to_id, amount_cents);
+        }
         sendServiceResult<int64_t>(
             res, r, [](const int64_t& id) { return json{{"id", id}}; }, 201);
     });
