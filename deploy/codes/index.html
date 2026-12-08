@@ -61,7 +61,7 @@
 <body>
 <main>
   <h1>Participant codes</h1>
-  <p class="sub">Split: log in with the code. Splitwise: log in with the email. Password for both: <span class="pw">study1234</span>. Tap a row to mark it used.</p>
+  <p class="sub"><b>Split (our app):</b> username is the short code, e.g. s01. <b>Splitwise:</b> username is the email. Password for both: <span class="pw">study1234</span>. Tap a row to mark it used.</p>
   <div class="next" id="next"></div>
   <ul id="list"></ul>
   <button class="reset" id="reset" type="button">Reset all</button>
@@ -87,8 +87,8 @@
     document.getElementById("next").innerHTML = next
       ? `<div>Next participant<br><b>S${next}</b></div>
          <div class="logins" style="margin-top:8px;">
-           <span><span class="label">Split </span><span class="code">s${next}</span></span>
-           <span class="email">${email(next)}</span>
+           <span><span class="label">Split (our app) username: </span><span class="code">s${next}</span></span>
+           <span><span class="label">Splitwise username: </span><span class="email">${email(next)}</span></span>
          </div>`
       : `<div><b>All codes used</b></div>`;
 
@@ -97,8 +97,8 @@
         <button class="row" type="button" data-n="${n}">
           <span class="id">S${n}</span>
           <span class="logins">
-            <span class="code">s${n}</span>
-            <span class="email">${email(n)}</span>
+            <span><span class="label">Split: </span><span class="code">s${n}</span></span>
+            <span><span class="label">Splitwise: </span><span class="email">${email(n)}</span></span>
           </span>
           <span class="state">${used.has(n) ? "used" : "free"}</span>
         </button>
