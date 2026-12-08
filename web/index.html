@@ -1131,6 +1131,11 @@
       color: var(--text);
     }
 
+    .exp-amount-input.input-control.light[readonly] {
+      opacity: 0.75;
+      cursor: default;
+    }
+
     .exp-amount-input.input-control.light::placeholder {
       font-size: 34px;
       color: #9ba5ae;
@@ -4579,9 +4584,9 @@
           <h2 style="font-size:20px;">How should we split it?</h2>
 
           <div class="segmented-tabs three">
-            <button type="button" class="seg-tab active" data-mode="equal">Split evenly</button>
-            <button type="button" class="seg-tab" data-mode="uneven">Uneven split</button>
-            <button type="button" class="seg-tab" data-mode="claim">Claim items</button>
+            <button type="button" class="seg-tab active" data-mode="equal">Split equally</button>
+            <button type="button" class="seg-tab" data-mode="uneven">Split unequally</button>
+            <button type="button" class="seg-tab" data-mode="claim">Receipt scanner</button>
           </div>
 
           <div class="split-banner-box">
@@ -4623,7 +4628,7 @@
           </div>
 
           <div class="mode-section hidden" data-section="uneven">
-            <div class="group-sub" style="margin-bottom:6px;">How much each person pays ($). The amounts must add up to the total.</div>
+            <div class="group-sub" style="margin-bottom:6px;">How much each person pays ($). The total above is added up for you.</div>
             ${members.map((m) => {
               const mid = Number(m.user_id ?? m.id);
               const mname = m.username || m.name || `User #${mid}`;
@@ -4818,29 +4823,28 @@
         const each = cents % n ? `${formatMoney(base)}\u2013${formatMoney(base + 1)}` : formatMoney(base);
         sub.textContent = `${each} per person for ${n} ${n === 1 ? "person" : "people"}`;
       }
-      // Uneven split: each person's amount in dollars. With no total typed,
-      // the total is the sum of the amounts.
+      // Uneven split: each person's amount in dollars; the total is their sum,
+      // shown in the (read-only) amount field.
       function unevenAmounts() {
         const amounts = Array.from(mount.querySelectorAll(".uneven-share-input")).map((inp) => ({
           user_id: Number(inp.dataset.uid),
           cents: Math.max(0, Math.round((parseFloat(inp.value) || 0) * 100)),
         }));
         const assignedCents = amounts.reduce((a, b) => a + b.cents, 0);
-        const typed = Math.round((parseFloat(mount.querySelector(".exp-amount-input").value) || 0) * 100);
-        return { amounts, assignedCents, totalCents: typed > 0 ? typed : assignedCents };
+        return { amounts, assignedCents, totalCents: assignedCents };
       }
       function updateUnevenStatus() {
         const el = mount.querySelector(".uneven-status");
         if (!el) return;
-        const { assignedCents, totalCents } = unevenAmounts();
-        const diff = totalCents - assignedCents;
-        if (assignedCents === 0) el.textContent = "Enter how much each person pays.";
-        else if (diff === 0) el.textContent = `Adds up to ${formatMoney(totalCents)}.`;
-        else if (diff > 0) el.textContent = `${formatMoney(assignedCents)} of ${formatMoney(totalCents)}: ${formatMoney(diff)} left to assign.`;
-        else el.textContent = `${formatMoney(assignedCents)} is ${formatMoney(-diff)} more than the total of ${formatMoney(totalCents)}.`;
+        const { totalCents } = unevenAmounts();
+        if (mode === "uneven") {
+          mount.querySelector(".exp-amount-input").value = totalCents > 0 ? (totalCents / 100).toFixed(2) : "";
+        }
+        el.textContent = totalCents > 0
+          ? `Total: ${formatMoney(totalCents)}`
+          : "Enter how much each person pays.";
       }
       mount.querySelectorAll(".uneven-share-input").forEach((inp) => inp.addEventListener("input", updateUnevenStatus));
-      mount.querySelector(".exp-amount-input").addEventListener("input", updateUnevenStatus);
       updateUnevenStatus();
       mount.querySelector(".exp-amount-input").addEventListener("input", updateSplitPreview);
       mount.querySelectorAll(".even-include-cb").forEach((cb) => cb.addEventListener("change", updateSplitPreview));
@@ -4917,6 +4921,8 @@
           tabs.forEach((x) => x.classList.toggle("active", x === t));
           sections.forEach((s) => s.classList.toggle("hidden", s.dataset.section !== mode));
           totalWrap.classList.toggle("hidden", mode === "claim");
+          mount.querySelector(".exp-amount-input").readOnly = mode === "uneven";
+          if (mode === "uneven") updateUnevenStatus();
           const copyObj = SPLIT_MODE_COPY[mode] || SPLIT_MODE_COPY.equal;
           copyTitle.textContent = copyObj.title;
           copySub.textContent = copyObj.subtitle;
@@ -4951,9 +4957,6 @@
           } else if (mode === "uneven") {
             const { amounts, assignedCents, totalCents } = unevenAmounts();
             if (assignedCents <= 0) throw new Error("Enter how much each person pays.");
-            if (assignedCents !== totalCents) {
-              throw new Error(`The amounts add up to ${formatMoney(assignedCents)}, but the total is ${formatMoney(totalCents)}.`);
-            }
 
             // The server stores shares in basis points (10000 = 100%): turn the
             // dollar amounts into points that add up to exactly 10000.
