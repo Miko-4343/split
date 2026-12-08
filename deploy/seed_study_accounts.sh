@@ -2,7 +2,7 @@
 # Creates one fresh account per study participant, so every visitor starts
 # from the same state. Each account gets:
 #   - friends "jack" and "miha"
-#   - a group "Dinner with Miha and Jack" with both of them in it
+#   - a group "Friends" with both of them in it
 #     (needed for Task 1, the equal three-way split, and Task 2, claim items)
 #
 # Usage: ./seed_study_accounts.sh https://your-split-url [count] [prefix]
@@ -15,7 +15,7 @@ BASE="${1:-http://localhost:8080}"
 COUNT="${2:-20}"
 PREFIX="${3:-s}"
 PASS="study1234"
-GROUP_NAME="Dinner with Miha and Jack"
+GROUP_NAME="Friends"
 
 json() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('$1',''))"; }
 
