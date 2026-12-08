@@ -6,7 +6,7 @@
 #     (needed for Task 1, the equal three-way split, and Task 2, claim items)
 #
 # Usage: ./seed_study_accounts.sh https://your-split-url [count] [prefix]
-#   ./seed_study_accounts.sh https://debill.kosmiha.eu 20 s   -> s01..s20
+#   ./seed_study_accounts.sh https://split.kosmiha.eu 20 s   -> s01..s20
 # Accounts that already exist are skipped, never reset: use a new prefix
 # for a clean set. All new accounts use the password below.
 set -euo pipefail
