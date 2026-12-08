@@ -48,6 +48,14 @@
   .how h2 { font-size: 18px; margin: 0 0 8px; color: var(--accent); }
   .how ol { margin: 0; padding-left: 22px; }
   .how li { margin: 4px 0; }
+  .form-qr {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px 22px; margin-top: 16px; text-align: center;
+  }
+  .form-qr h2 { font-size: 20px; margin: 0 0 4px; }
+  .form-qr p { margin: 0 0 12px; color: var(--muted); }
+  .form-qr .qr { width: 220px; height: 220px; background: #fff; padding: 8px; border-radius: 12px; display: block; margin: 0 auto 12px; }
+  .form-qr a { color: var(--accent); font-size: 16px; }
 </style>
 </head>
 <body>
@@ -78,6 +86,14 @@
       <li>Then do both tasks in the second app.</li>
       <li>At the end, fill in the short form.</li>
     </ol>
+  </section>
+
+  <section class="form-qr">
+    <h2>Done? Fill in the form</h2>
+    <p>Scan with your phone camera.</p>
+    <!-- QR for: https://docs.google.com/forms/d/e/1FAIpQLSftiMt4ECPpuCJuKHYVcKS7bo-OWvzW_zsXYkXkF3TOqVoCyA/viewform -->
+    <svg class="qr" role="img" aria-label="QR code for the form" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="segno"><path fill="#fff" d="M0 0h45v45h-45z"/><path class="qrline" stroke="#000" d="M2 2.5h7m1 0h2m1 0h1m1 0h2m3 0h3m1 0h1m4 0h3m2 0h1m1 0h7m-41 1h1m5 0h1m1 0h3m1 0h1m1 0h1m1 0h2m4 0h3m3 0h2m4 0h1m5 0h1m-41 1h1m1 0h3m1 0h1m4 0h1m1 0h1m2 0h1m1 0h2m3 0h4m3 0h1m3 0h1m1 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m1 0h1m5 0h1m1 0h1m1 0h4m2 0h3m4 0h1m2 0h1m1 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m2 0h1m1 0h1m1 0h1m1 0h1m2 0h1m4 0h2m3 0h2m4 0h1m1 0h3m1 0h1m-41 1h1m5 0h1m6 0h2m1 0h5m3 0h1m1 0h1m3 0h3m1 0h1m5 0h1m-41 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-33 1h1m2 0h3m1 0h6m1 0h2m5 0h1m2 0h1m-33 1h1m1 0h2m1 0h3m1 0h3m1 0h2m1 0h4m1 0h3m2 0h1m1 0h4m2 0h1m2 0h1m1 0h2m-37 1h1m4 0h3m1 0h3m2 0h2m3 0h1m1 0h1m2 0h1m1 0h3m2 0h2m1 0h1m1 0h1m-41 1h1m1 0h5m1 0h3m2 0h3m1 0h1m4 0h2m6 0h1m4 0h1m2 0h1m-37 1h2m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m2 0h2m3 0h2m1 0h1m4 0h3m1 0h1m-37 1h3m1 0h1m1 0h2m2 0h1m1 0h4m1 0h1m1 0h1m2 0h3m1 0h1m4 0h2m4 0h2m-38 1h4m10 0h1m2 0h1m2 0h2m1 0h2m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m-36 1h1m2 0h2m1 0h2m1 0h2m1 0h1m2 0h1m3 0h1m4 0h1m2 0h1m1 0h2m1 0h1m4 0h2m-36 1h1m2 0h2m1 0h2m1 0h3m2 0h6m1 0h2m3 0h1m2 0h4m2 0h1m-38 1h1m1 0h2m1 0h1m7 0h4m1 0h4m2 0h1m4 0h1m3 0h2m-38 1h1m1 0h1m1 0h1m4 0h3m1 0h8m3 0h5m1 0h4m1 0h1m1 0h2m-39 1h1m2 0h1m1 0h5m2 0h1m1 0h2m1 0h1m3 0h1m2 0h5m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m-38 1h1m1 0h3m4 0h3m1 0h1m5 0h1m6 0h9m1 0h2m1 0h1m-40 1h2m3 0h5m1 0h2m4 0h1m3 0h2m2 0h2m1 0h1m1 0h6m1 0h1m1 0h1m-41 1h1m1 0h4m1 0h1m2 0h2m2 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h5m1 0h4m2 0h2m-41 1h1m1 0h1m3 0h3m2 0h5m2 0h1m2 0h3m1 0h1m4 0h1m3 0h1m1 0h2m1 0h1m-38 1h2m4 0h2m2 0h1m2 0h2m2 0h2m1 0h1m1 0h3m1 0h1m1 0h1m1 0h5m2 0h1m-40 1h1m1 0h3m1 0h1m1 0h1m1 0h1m6 0h1m4 0h1m1 0h4m1 0h1m1 0h1m4 0h2m1 0h1m-35 1h1m5 0h2m1 0h4m1 0h1m4 0h1m1 0h2m1 0h1m1 0h3m3 0h2m-39 1h1m2 0h1m1 0h2m2 0h1m1 0h1m1 0h1m5 0h2m3 0h1m6 0h7m1 0h2m-41 1h1m3 0h2m4 0h2m1 0h4m1 0h4m1 0h1m2 0h1m4 0h4m2 0h1m2 0h1m-41 1h1m1 0h2m1 0h2m2 0h1m1 0h1m1 0h1m4 0h2m1 0h1m1 0h3m3 0h5m1 0h3m2 0h1m-34 1h4m1 0h1m1 0h1m1 0h4m1 0h1m1 0h3m1 0h1m3 0h2m2 0h1m1 0h1m2 0h1m-41 1h1m2 0h1m2 0h1m1 0h1m3 0h1m1 0h1m3 0h1m1 0h1m4 0h3m1 0h1m2 0h4m1 0h2m-37 1h2m4 0h1m1 0h1m1 0h2m3 0h1m2 0h1m3 0h1m2 0h5m2 0h1m1 0h1m1 0h2m-39 1h1m2 0h3m2 0h3m1 0h9m1 0h2m1 0h1m1 0h3m1 0h9m-33 1h2m1 0h5m2 0h1m1 0h1m1 0h2m2 0h1m1 0h3m1 0h1m3 0h2m2 0h1m-41 1h7m1 0h2m5 0h1m1 0h1m3 0h3m1 0h1m4 0h3m1 0h1m1 0h4m-40 1h1m5 0h1m1 0h1m3 0h4m2 0h1m2 0h5m1 0h2m1 0h1m1 0h1m3 0h1m2 0h1m-40 1h1m1 0h3m1 0h1m2 0h1m3 0h2m1 0h1m1 0h1m2 0h2m2 0h5m2 0h5m3 0h1m-41 1h1m1 0h3m1 0h1m1 0h4m1 0h1m1 0h2m1 0h1m5 0h7m5 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h3m1 0h2m1 0h2m3 0h1m2 0h1m5 0h1m1 0h1m1 0h2m-41 1h1m5 0h1m3 0h3m1 0h2m1 0h2m1 0h4m2 0h2m4 0h1m3 0h2m1 0h1m-40 1h7m1 0h3m1 0h1m1 0h1m2 0h1m2 0h4m1 0h1m1 0h2m1 0h1m1 0h2m4 0h2"/></svg>
+    <a href="https://docs.google.com/forms/d/e/1FAIpQLSftiMt4ECPpuCJuKHYVcKS7bo-OWvzW_zsXYkXkF3TOqVoCyA/viewform">Or open the form here</a>
   </section>
 </main>
 </body>
