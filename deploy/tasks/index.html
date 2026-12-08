@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your tasks</title>
+<style>
+  :root {
+    --bg: #f4f6f5; --card: #fff; --text: #1d2a24; --muted: #5f6e66;
+    --accent: #2f6b4f; --accent-bg: #e3f0e9; --line: #e2e7e4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141a17; --card: #1d2521; --text: #e6ece9; --muted: #9aaba2;
+      --accent: #7cc4a0; --accent-bg: #23362c; --line: #2c3631;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text);
+    font: 18px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  .intro { color: var(--muted); margin: 0 0 24px; }
+  .task {
+    background: var(--card); border-radius: 16px; padding: 20px 22px;
+    margin-bottom: 16px; border: 1px solid var(--line);
+  }
+  .num {
+    display: inline-block; background: var(--accent-bg); color: var(--accent);
+    font-weight: 700; font-size: 14px; letter-spacing: .04em; text-transform: uppercase;
+    border-radius: 999px; padding: 4px 12px; margin-bottom: 10px;
+  }
+  .task p { margin: 0; font-size: 21px; }
+  ul.items { margin: 12px 0 0; padding: 0; list-style: none; }
+  ul.items li {
+    display: flex; justify-content: space-between; padding: 8px 0;
+    border-top: 1px solid var(--line); font-size: 19px;
+  }
+  ul.items li:first-child { border-top: 0; }
+  .who { color: var(--muted); }
+  .how {
+    background: var(--accent-bg); border-radius: 16px; padding: 18px 22px; margin-top: 8px;
+  }
+  .how h2 { font-size: 18px; margin: 0 0 8px; color: var(--accent); }
+  .how ol { margin: 0; padding-left: 22px; }
+  .how li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your tasks</h1>
+  <p class="intro">We are testing the apps, not you. There are no wrong answers.</p>
+
+  <section class="task">
+    <span class="num">Task 1</span>
+    <p>You, Miha and Jack had dinner for <b>60</b>. You paid. Record it so everyone pays the same amount.</p>
+  </section>
+
+  <section class="task">
+    <span class="num">Task 2</span>
+    <p>You bought groceries. Record it so each person pays for what they eat.</p>
+    <ul class="items">
+      <li><span>Milk <span class="who">(yours)</span></span><b>4</b></li>
+      <li><span>Chicken <span class="who">(Jack's)</span></span><b>12</b></li>
+      <li><span>Bread <span class="who">(Miha's)</span></span><b>5</b></li>
+    </ul>
+  </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li>Do both tasks in the first app.</li>
+      <li>Then do both tasks in the second app.</li>
+      <li>Please think out loud while you work.</li>
+      <li>At the end, fill in the short form.</li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>
