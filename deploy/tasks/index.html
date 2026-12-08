@@ -56,6 +56,11 @@
   .form-qr p { margin: 0 0 12px; color: var(--muted); }
   .form-qr .qr { width: 220px; height: 220px; background: #fff; padding: 8px; border-radius: 12px; display: block; margin: 0 auto 12px; }
   .form-qr a { color: var(--accent); font-size: 16px; }
+  .group-note {
+    background: var(--accent-bg); color: var(--text); border-radius: 12px;
+    padding: 12px 16px; margin: 0 0 16px; font-size: 18px;
+  }
+  .group-note b { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -63,14 +68,16 @@
   <h1>Your tasks</h1>
   <p class="intro">We are testing the apps, not you. There are no wrong answers.</p>
 
+  <p class="group-note">Do both tasks in the group <b>Friends</b>.</p>
+
   <section class="task">
     <span class="num">Task 1</span>
-    <p>You, Miha and Jack had dinner for <b>$60</b>. You paid. Record it so everyone pays the same amount.</p>
+    <p>You, Miha and Jack had dinner for <b>$60</b>. You paid. Split it so everybody pays an equal amount.</p>
   </section>
 
   <section class="task">
     <span class="num">Task 2</span>
-    <p>You bought groceries. Record it so each person pays for each item they bought.</p>
+    <p>You bought groceries. Split it so each person pays for each item they bought.</p>
     <ul class="items">
       <li><span>Milk <span class="who">(yours)</span></span><b>$4</b></li>
       <li><span>Chicken <span class="who">(Jack's)</span></span><b>$12</b></li>
