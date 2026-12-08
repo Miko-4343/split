@@ -27,7 +27,7 @@
   .pw { font-family: ui-monospace, monospace; color: var(--text); }
   .next {
     background: var(--accent-bg); border-radius: 12px; padding: 14px 16px;
-    margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
   }
   .next b { font-size: 28px; }
   .next .code { font-family: ui-monospace, monospace; font-size: 20px; }
@@ -39,7 +39,12 @@
     background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
   }
   .id { font-weight: 700; width: 48px; }
-  .code { font-family: ui-monospace, monospace; flex: 1; }
+  .code { font-family: ui-monospace, monospace; }
+  .logins { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .email { font-family: ui-monospace, monospace; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .label { font-size: 12px; color: var(--muted); font-family: system-ui, sans-serif; }
+  .next .email { font-size: 14px; color: var(--text); }
+  li.used .email { color: var(--used); text-decoration: line-through; }
   .state { font-size: 13px; color: var(--accent); }
   li.used .id, li.used .code { color: var(--used); text-decoration: line-through; }
   li.used .state { color: var(--used); }
@@ -52,7 +57,7 @@
 <body>
 <main>
   <h1>Participant codes</h1>
-  <p class="sub">Log in to Split with the code as username. Password for all: <span class="pw">study1234</span>. Tap a row to mark it used.</p>
+  <p class="sub">Split: log in with the code. Splitwise: log in with the email. Password for both: <span class="pw">study1234</span>. Tap a row to mark it used.</p>
   <div class="next" id="next"></div>
   <ul id="list"></ul>
   <button class="reset" id="reset" type="button">Reset all</button>
@@ -60,6 +65,7 @@
 <script>
   const COUNT = 20;
   const KEY = "codes-used";
+  const email = (n) => `splitappuser+s${n}@gmail.com`;
   const ids = Array.from({ length: COUNT }, (_, i) => String(i + 1).padStart(2, "0"));
 
   function load() {
@@ -75,14 +81,21 @@
   function render() {
     const next = ids.find((n) => !used.has(n));
     document.getElementById("next").innerHTML = next
-      ? `<div>Next participant<br><b>S${next}</b></div><span class="code">s${next}</span>`
+      ? `<div>Next participant<br><b>S${next}</b></div>
+         <div class="logins" style="margin-top:8px;">
+           <span><span class="label">Split </span><span class="code">s${next}</span></span>
+           <span class="email">${email(next)}</span>
+         </div>`
       : `<div><b>All codes used</b></div>`;
 
     document.getElementById("list").innerHTML = ids.map((n) => `
       <li class="${used.has(n) ? "used" : ""}">
         <button class="row" type="button" data-n="${n}">
           <span class="id">S${n}</span>
-          <span class="code">s${n}</span>
+          <span class="logins">
+            <span class="code">s${n}</span>
+            <span class="email">${email(n)}</span>
+          </span>
           <span class="state">${used.has(n) ? "used" : "free"}</span>
         </button>
       </li>`).join("");
