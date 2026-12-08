@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Debill</title>
+  <title>Split</title>
   <meta name="theme-color" content="#97c8ac" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     /* ================================================================
-       Debill design system
+       Split design system
        Mobile first. On wider screens the app sits in a phone-width
        column so it keeps the same layout as on a phone.
        ================================================================ */
@@ -2080,7 +2080,7 @@
       }
 
       .bottom-nav::before {
-        content: "Debill";
+        content: "Split";
         font-size: 26px;
         font-weight: 700;
         color: #ffffff;
@@ -2235,7 +2235,7 @@
   <!-- ==================== AUTHENTICATION SCREEN ==================== -->
   <main id="auth-screen" class="auth-screen">
     <section class="auth-sheet" aria-label="Authentication">
-      <h1 class="brand-title">Debill App</h1>
+      <h1 class="brand-title">Split App</h1>
 
       <div id="auth-banner" class="banner hidden" role="alert" aria-live="polite"></div>
 
@@ -3128,7 +3128,7 @@
         : escapeHtml(initials(uname));
       headerContent.innerHTML = `
         <div style="min-width:0;">
-          <div class="page-title brand">Debill</div>
+          <div class="page-title brand">Split</div>
           <div class="page-subtitle">${greetingWord()}, ${escapeHtml(uname)}</div>
         </div>
         <div class="header-actions">
@@ -3500,12 +3500,12 @@
     function openRemindSheet(p) {
       const amount = formatMoney(Math.abs(p.netCents));
       const scope = scopeNames(p);
-      const message = `Hi ${p.name}, quick reminder from Debill: you owe me ${amount}${scope ? ` for ${scope}` : ""}. Thanks!`;
+      const message = `Hi ${p.name}, quick reminder from Split: you owe me ${amount}${scope ? ` for ${scope}` : ""}. Thanks!`;
       openSheet(`
         ${sheetHead(`Remind ${p.name}`, `${escapeHtml(p.name)} owes you <span class="amt-pos">${amount}</span>${scope ? ` for ${escapeHtml(scope)}` : ""}`)}
         <div class="sheet-label">Message</div>
         <textarea id="remind-message" class="input-control light" maxlength="500">${escapeHtml(message)}</textarea>
-        <button id="remind-send" type="button" class="submit-btn">Send reminder in Debill</button>
+        <button id="remind-send" type="button" class="submit-btn">Send reminder in Split</button>
         <div id="remind-result"></div>
         <div class="sheet-label" style="margin-top:18px;">Or send it yourself</div>
         <div class="sheet-options">
@@ -3521,7 +3521,7 @@
       const em = sheetBody.querySelector('[data-opt="email"]');
       const syncLinks = () => {
         wa.href = "https://wa.me/?text=" + encodeURIComponent(text());
-        em.href = "mailto:?subject=" + encodeURIComponent("Debill reminder") + "&body=" + encodeURIComponent(text());
+        em.href = "mailto:?subject=" + encodeURIComponent("Split reminder") + "&body=" + encodeURIComponent(text());
       };
       syncLinks();
       box.addEventListener("input", syncLinks);
@@ -3538,10 +3538,10 @@
             body: JSON.stringify({ to_user_id: p.id, amount_cents: Math.abs(p.netCents), note: text() }),
           });
           btn.remove();
-          result.innerHTML = `<div class="sheet-success">${ICONS.check}<div><strong>Reminder sent.</strong><br>${escapeHtml(p.name)} will see it on their Home screen next time they open Debill.</div></div>`;
+          result.innerHTML = `<div class="sheet-success">${ICONS.check}<div><strong>Reminder sent.</strong><br>${escapeHtml(p.name)} will see it on their Home screen next time they open Split.</div></div>`;
         } catch (err) {
           btn.disabled = false;
-          btn.textContent = "Send reminder in Debill";
+          btn.textContent = "Send reminder in Split";
           result.innerHTML = `<div class="sheet-error">${escapeHtml(err.message)}</div>`;
         }
       });
@@ -3559,7 +3559,7 @@
       });
       const shareBtn = sheetBody.querySelector('[data-opt="share"]');
       if (shareBtn) {
-        shareBtn.addEventListener("click", () => navigator.share({ title: "Debill reminder", text: text() }).catch(() => {}));
+        shareBtn.addEventListener("click", () => navigator.share({ title: "Split reminder", text: text() }).catch(() => {}));
       }
     }
 
@@ -5365,7 +5365,7 @@
 
     document.getElementById("profile-invite-row").addEventListener("click", () => {
       shareOrCopy(
-        { title: "Debill", text: "Split bills with me on Debill:", url: location.origin + location.pathname },
+        { title: "Split", text: "Split bills with me on Split:", url: location.origin + location.pathname },
         "Invite link copied. Send it to your friends."
       );
     });
